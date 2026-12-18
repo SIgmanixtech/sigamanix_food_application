@@ -1,0 +1,87 @@
+.dark { background: var(--green-dark); color: var(--on-dark); min-height: 100dvh; }
+.kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-content: start; }
+.ticket { background: var(--cream); color: var(--ink); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; border-top: 8px solid; }
+@keyframes blink { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }
+.blink { animation: blink 1s ease-in-out infinite; }
+.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-content: start; }
+.tile { height: 132px; border-radius: 18px; border: 1.5px solid var(--line); background: #fff; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+.tile.in { border-color: var(--green); }
+.offline { background: var(--coral); color: #fff; font-size: 13px; font-weight: 600; padding: 8px 16px; display: flex; align-items: center; gap: 8px; }
+
+@keyframes sheet-up { from { transform: translateY(100%) } to { transform: none } }
+.sheet { animation: sheet-up .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes ready-in { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.1); opacity: 1 } 100% { transform: scale(1) } }
+.ready-in { animation: ready-in .5s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .blink, .shake, .sheet, .ready-in { animation: none; } }
+
+/* ---------- Device layouts ----------
+   Kitchen and counter are built for tablets and laptops; runner for phones.
+   These rules make every screen usable on the other sizes too. */
+.pos-billbar, .pos-bill-close { display: none; }
+
+/* Runner app on a laptop or tablet: full-width header, floors side by side */
+@media (min-width: 900px) {
+  .runner-root { max-width: none !important; }
+  .runner-head { border-radius: 0 !important; padding: 22px max(32px, calc((100vw - 1240px) / 2)) 24px !important; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 18px 32px !important; }
+  .runner-head-top { flex: 1 1 380px; }
+  .runner-stats { flex: 1 1 480px; }
+  .runner-head > div:last-child { flex-basis: 100%; }
+  .runner-main { display: grid !important; align-content: start; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; gap: 22px !important; width: 100%; max-width: 1240px; margin: 0 auto; padding: 26px 32px 40px !important; }
+  .runner-tip { grid-column: 1 / -1; }
+  .runner-sheet-wrap { align-items: center !important; }
+  .runner-sheet-wrap > .sheet { border-radius: 28px !important; }
+}
+
+/* Counter billing on a small tablet */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .pos-bill { width: 330px !important; }
+  .pos-search { width: 210px !important; }
+}
+
+/* Phones */
+@media (max-width: 760px) {
+  /* Staff sign-in */
+  .slogin-left { flex-basis: 100% !important; padding: 28px 18px 8px !important; gap: 14px !important; }
+  .slogin-title { font-size: 28px !important; }
+  .slogin-roles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .slogin-roles > button { height: 108px !important; padding: 12px !important; }
+  .slogin-right { flex-basis: 100% !important; padding: 16px 14px 32px !important; }
+
+  /* Counter billing: menu fills the screen, bill opens as a sheet, tabs at the bottom */
+  .pos-root { height: auto !important; min-height: 100dvh; }
+  .pos-body { flex-direction: column; }
+  .pos-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; width: 100% !important; height: 68px; flex-direction: row !important; justify-content: space-around; padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) !important; gap: 0 !important; }
+  .pos-nav > button { height: 56px !important; width: 72px !important; }
+  .pos-logo { display: none; }
+  .pos-main { position: relative; padding: 16px 14px 160px !important; overflow: visible !important; gap: 12px !important; }
+  .pos-tools > :not(form) { position: absolute; top: 12px; right: 14px; }
+  .pos-main h1 { font-size: 22px !important; }
+  .pos-sub { flex-basis: 100%; order: 3; }
+  .pos-tools { margin-left: 0 !important; width: 100%; order: 4; }
+  .pos-search { flex: 1; width: auto !important; }
+  .pos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible !important; }
+  .tile { height: 112px; }
+  .pos-billbar { display: flex; position: fixed; left: 12px; right: 12px; bottom: 80px; z-index: 39; height: 58px; border: 0; border-radius: 29px; background: var(--green); color: var(--on-dark); align-items: center; justify-content: space-between; padding: 0 22px; font-size: 14px; box-shadow: 0 12px 30px -10px rgba(11,46,34,.5); }
+  .pos-billbar span:last-child { color: var(--saffron); font-weight: 700; }
+  .pos-bill { display: none !important; }
+  .pos-bill.open { display: flex !important; position: fixed; inset: 0; z-index: 60; width: 100% !important; border: 0 !important; animation: sheet-up .3s cubic-bezier(.2,.8,.2,1); }
+  .pos-bill-close { display: inline-flex; width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--line); background: #fff; align-items: center; justify-content: center; }
+  .pos-main .table { display: block; overflow-x: auto; white-space: nowrap; }
+
+  /* Kitchen display: tickets in one column, totals below */
+  .kds-root { height: auto !important; min-height: 100dvh; overflow: visible !important; }
+  .kds-head { padding: 12px 14px !important; gap: 10px !important; }
+  .kds-stations { flex-wrap: nowrap !important; overflow-x: auto; width: 100%; order: 3; }
+  .kds-stations > button { flex: none; height: 40px !important; }
+  .kds-stats { margin-left: auto; gap: 10px !important; font-size: 13px !important; }
+  .kds-stats > span:nth-child(-n+2) { display: none; }
+  .kds-body { flex-direction: column; }
+  .kds-grid { grid-template-columns: 1fr; padding: 14px !important; overflow: visible !important; }
+  .kds-side { width: 100% !important; border-left: 0 !important; border-top: 1px solid rgba(244,241,232,.12); overflow: visible !important; }
+
+  /* Pickup screen (meant for a TV) */
+  .pickup-tv { height: auto !important; min-height: 100dvh; overflow: visible !important; padding: 18px 14px !important; gap: 14px !important; }
+  .pickup-tv header span { font-size: 26px !important; }
+  .pickup-cols { grid-template-columns: 1fr !important; gap: 14px !important; }
+  .pickup-cols h2 { font-size: 24px !important; }
+}

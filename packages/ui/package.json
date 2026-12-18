@@ -1,0 +1,17 @@
+{
+  "name": "@foodhub/ui",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.jsx",
+  "exports": {
+    ".": "./src/index.jsx",
+    "./styles": "./src/fonts.js"
+  },
+  "dependencies": {
+    "@fontsource/bricolage-grotesque": "^5.1.0",
+    "@fontsource/inter": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1"
+  }
+}

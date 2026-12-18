@@ -1,0 +1,25 @@
+{
+  "name": "foodhub-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FoodHub frontend: customer app, staff app and admin portal for the Sigmanix cafeteria",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:customer": "npm run dev -w apps/customer",
+    "dev:staff": "npm run dev -w apps/staff",
+    "dev:admin": "npm run dev -w apps/admin",
+    "build": "npm run build -w apps/customer && npm run build -w apps/staff && npm run build -w apps/admin",
+    "build:customer": "npm run build -w apps/customer",
+    "build:staff": "npm run build -w apps/staff",
+    "build:admin": "npm run build -w apps/admin",
+    "build:site": "npm run build && node scripts/site.mjs",
+    "preview:site": "npx --yes serve site -s -l 4173"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
