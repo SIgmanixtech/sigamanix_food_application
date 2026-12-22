@@ -80,7 +80,7 @@
   .site-header { display: block !important; position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
   .site-header-in { max-width: 1240px; margin: 0 auto; height: 72px; padding: 0 32px; display: flex; align-items: center; gap: 28px; }
   .site-nav { display: flex; gap: 4px; flex: 1; }
-  .site-nav a { position: relative; height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; transition: background .15s, color .15s; }
+  .site-nav a { white-space: nowrap; position: relative; height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; transition: background .15s, color .15s; }
   .site-nav a:hover { color: var(--ink); background: var(--cream); }
   .site-nav a.on { color: var(--green); background: var(--cream-2); }
   .site-badge { min-width: 18px; height: 18px; border-radius: 9px; background: var(--saffron); color: var(--ink); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
@@ -168,6 +168,12 @@
 @media (min-width: 1280px) {
   .dish-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (min-width: 1024px) and (max-width: 1180px) {
+/* The header carries both the FoodHub and Sigmanix logos: below 1360px drop the place
+   picker (it is on the Profile page too) and tighten the spacing so the links stay on one line. */
+@media (min-width: 1024px) and (max-width: 1359px) {
   .site-place { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .site-header-in { gap: 16px; padding: 0 24px; }
+  .site-nav a { padding: 0 10px; }
 }

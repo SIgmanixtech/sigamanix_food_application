@@ -87,7 +87,7 @@ export default function Layout({ admin, onLogout }) {
       </div>
       {menu && <div className="side-scrim" onClick={() => setMenu(false)} />}
       <nav className={'side' + (menu ? ' open' : '')} aria-label="Admin sections">
-        <span style={{ padding: '0 10px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><Logo size={26} dark /><ByCompany height={17} dark /></span><button className="side-close" aria-label="Close menu" onClick={() => setMenu(false)}><Icon name="x" size={20} /></button></span>
+        <span style={{ padding: '0 10px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><Logo size={26} dark /><ByCompany height={28} dark /></span><button className="side-close" aria-label="Close menu" onClick={() => setMenu(false)}><Icon name="x" size={20} /></button></span>
         <span className="tiny" style={{ color: 'var(--on-dark-2)', padding: '0 10px 18px' }}>{isCompany ? `${company?.name} · company portal` : 'Admin · Sigmanix Cafeteria, Tower A'}</span>
         {SECTIONS.filter(s => allowed.includes(s.id)).map(s => (
           <NavLink key={s.id} to={'/' + s.id} onClick={() => setMenu(false)}><Icon name={s.icon} size={18} />{s.label}{badges[s.id] ? <span className="badge">{badges[s.id]}</span> : null}</NavLink>

@@ -107,7 +107,7 @@ export function CompanyLogo({ height = 20, dark = false, style }) {
 // "by Sigmanix", shown under or beside the FoodHub wordmark.
 export function ByCompany({ height = 16, dark = false, style }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(height * 0.35), fontSize: Math.round(height * 0.8), color: dark ? 'var(--on-dark-2)' : 'var(--muted)', ...style }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(height * 0.35), fontSize: Math.max(12, Math.min(22, Math.round(height * 0.5))), color: dark ? 'var(--on-dark-2)' : 'var(--muted)', ...style }}>
       by <CompanyLogo height={height} dark={dark} />
     </span>
   );

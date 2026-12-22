@@ -37,7 +37,7 @@ export default function Invoice() {
       <div style={{ padding: '8px 16px 32px' }}>
         <article className="card invoice" style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 22 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><CompanyLogo height={30} /><span className="tiny muted">Sigmanix Cafeteria · Tower A<br />GSTIN [GSTIN] · FSSAI [FSSAI number]</span></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><CompanyLogo height={48} /><span className="tiny muted">Sigmanix Cafeteria · Tower A<br />GSTIN [GSTIN] · FSSAI [FSSAI number]</span></div>
             <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ font: '800 16px var(--display)' }}>TAX INVOICE</b><span className="tiny muted">No. INV-{id.replace(/\D/g, '')}</span><span className="tiny muted">{date ? date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Earlier order'}</span></div>
           </div>
           {cancelled && <div className="notice bad"><Icon name="x" size={16} /><span>This order was cancelled and refunded. Keep this as a credit note.</span></div>}

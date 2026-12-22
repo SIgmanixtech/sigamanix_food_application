@@ -16,7 +16,7 @@ export function InvoiceDoc({ company, month, onClose, onSend, status }) {
     <Modal title={`Invoice · ${company.name}`} sub={label} onClose={onClose} width={620}
       footer={<><button className="btn" onClick={() => window.print()}><Icon name="print" size={16} />Print / PDF</button>{onSend && status !== 'Sent' && status !== 'Paid' && <button className="btn btn-primary" onClick={onSend}>Send to {company.name} finance</button>}</>}>
       <div className="card invoice-print" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><CompanyLogo height={26} /><span className="tiny muted">Sigmanix Cafeteria · Tower A · GSTIN [GSTIN]</span></span><span style={{ textAlign: 'right' }}><b>TAX INVOICE</b><br /><span className="tiny muted">INV-{company.id.toUpperCase()}-{month}-2026</span></span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><CompanyLogo height={44} /><span className="tiny muted">Sigmanix Cafeteria · Tower A · GSTIN [GSTIN]</span></span><span style={{ textAlign: 'right' }}><b>TAX INVOICE</b><br /><span className="tiny muted">INV-{company.id.toUpperCase()}-{month}-2026</span></span></div>
         <span className="small">Billed to <b>{company.name}</b> · {company.floor}</span>
         <table className="table" style={{ fontSize: 13 }}>
           <thead><tr><th>Description</th><th style={{ textAlign: 'right' }}>Amount</th></tr></thead>
