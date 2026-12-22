@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Icon, Logo, CompanyLogo, rupees } from '@foodhub/ui';
+import { Icon, Logo, rupees } from '@foodhub/ui';
 import { byId, OPTIONS, dishName } from '@foodhub/data';
 import { useStore } from './store.jsx';
 
@@ -79,7 +79,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="site-header-in">
-        <Link to="/home" aria-label="FoodHub home, by Sigmanix" style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0, textDecoration: 'none' }}><Logo size={24} /><span aria-hidden="true" style={{ width: 1, height: 28, background: 'var(--line)' }} /><CompanyLogo height={30} /></Link>
+        <Link to="/home" aria-label="FoodHub home, by Sigmanix" style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0, textDecoration: 'none' }}><Logo size={24} by /></Link>
         <nav className="site-nav" aria-label="Main">
           {SITE_LINKS.map(([to, label]) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive || (to === '/home' && pathname.startsWith('/dish')) ? 'on' : '')}>
@@ -107,7 +107,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="site-footer-in">
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><Logo size={20} /><span className="tiny muted" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><CompanyLogo height={26} /> Cafeteria · Tower A, Hyderabad</span></span>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><Logo size={20} by /><span className="tiny muted">Sigmanix Cafeteria · Tower A, Hyderabad</span></span>
         <nav style={{ display: 'flex', gap: 22, flexWrap: 'wrap' }}>
           <Link to="/home">Menu</Link><Link to="/orders">Orders</Link><Link to="/rewards">Lunch Club</Link><Link to="/help">Help and complaints</Link><Link to="/profile">Account</Link>
         </nav>

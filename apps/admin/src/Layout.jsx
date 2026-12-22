@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useParams, Navigate, useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Icon, Logo, ByCompany } from '@foodhub/ui';
+import { Icon, Logo } from '@foodhub/ui';
 import { ADMIN_ROLE_SECTIONS } from '@foodhub/data';
 import { useAdmin } from './store.jsx';
 import Dashboard from './sections/Dashboard.jsx';
@@ -81,13 +81,13 @@ export default function Layout({ admin, onLogout }) {
     <div className="shell">
       <div className="mtop">
         <button className="mtop-btn" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><Icon name="menu" size={22} /></button>
-        <Logo size={22} dark />
+        <Logo size={18} dark by />
         <span className="mtop-title">{cur.label}</span>
         {alerts.length > 0 && <button className="mtop-btn" aria-label={`Notifications, ${alerts.length} new`} onClick={() => setBell(b => !b)} style={{ position: 'relative' }}><Icon name="bell" size={20} /><span style={{ position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: 4, background: 'var(--coral)' }} /></button>}
       </div>
       {menu && <div className="side-scrim" onClick={() => setMenu(false)} />}
       <nav className={'side' + (menu ? ' open' : '')} aria-label="Admin sections">
-        <span style={{ padding: '0 10px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><Logo size={26} dark /><ByCompany height={28} dark /></span><button className="side-close" aria-label="Close menu" onClick={() => setMenu(false)}><Icon name="x" size={20} /></button></span>
+        <span style={{ padding: '0 10px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Logo size={18} dark by /><button className="side-close" aria-label="Close menu" onClick={() => setMenu(false)}><Icon name="x" size={20} /></button></span>
         <span className="tiny" style={{ color: 'var(--on-dark-2)', padding: '0 10px 18px' }}>{isCompany ? `${company?.name} · company portal` : 'Admin · Sigmanix Cafeteria, Tower A'}</span>
         {SECTIONS.filter(s => allowed.includes(s.id)).map(s => (
           <NavLink key={s.id} to={'/' + s.id} onClick={() => setMenu(false)}><Icon name={s.icon} size={18} />{s.label}{badges[s.id] ? <span className="badge">{badges[s.id]}</span> : null}</NavLink>

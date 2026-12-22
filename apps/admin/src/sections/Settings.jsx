@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Switch, Field, Icon, QrArt, Modal, useToast } from '@foodhub/ui';
+import { Switch, Field, Icon, QrArt, Modal, ByCompany, useToast } from '@foodhub/ui';
 import { GSTIN_RE, FSSAI_RE, TABLES, MEETING_ROOMS, fmtMins } from '@foodhub/data';
 import { useAdmin } from '../store.jsx';
 import { Chips } from './shared.jsx';
@@ -145,7 +145,7 @@ export default function Settings() {
       <div className="qr-sheet" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, padding: 16 }}>
         {QR[qr].map(([id, label]) => (
           <div key={id} style={{ border: '1px dashed #999', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, breakInside: 'avoid' }}>
-            <b style={{ font: '800 16px var(--display)' }}>Food<span style={{ color: 'var(--saffron-line)' }}>Hub</span></b>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b style={{ font: '800 16px var(--display)', whiteSpace: 'nowrap' }}>Food<span style={{ color: 'var(--saffron-line)' }}>Hub</span></b><ByCompany height={20} /></span>
             <QrArt text={'order.foodhub.in/q/' + id} size={130} />
             <span style={{ fontSize: 12, textAlign: 'center' }}>{label}</span>
             <span style={{ fontSize: 10, color: '#666' }}>Scan to order to this spot</span>

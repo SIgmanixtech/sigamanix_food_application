@@ -53,7 +53,7 @@ export default function Kitchen({ staff }) {
   return (
     <div className="dark kds-root" style={{ height: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <header className="kds-head" style={{ minHeight: 72, flex: 'none', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 16, padding: '10px 24px', borderBottom: '1px solid rgba(244,241,232,.12)' }}>
-        <Logo size={22} dark suffix="Kitchen" />
+        <Logo size={22} dark suffix="Kitchen" by />
         <nav className="kds-stations noscroll" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} aria-label="Stations">
           {STATIONS.map(s => {
             const n = live.filter(t => inStation(t, s)).length, on = s === station;

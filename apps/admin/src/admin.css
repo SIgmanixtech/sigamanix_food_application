@@ -11,6 +11,9 @@
 .bar > div { height: 8px; border-radius: 4px; }
 .scroll-x { overflow-x: auto; }
 
+/* Small phones: the top bar has room for "FoodHub by Sigmanix" but not the section name too
+   (the page heading already shows it), so the name is hidden but keeps its space. */
+@media (max-width: 440px) { .mtop-title { visibility: hidden; } }
 /* Tablets and phones: sections move into a slide-in menu behind a top bar */
 @media (max-width: 1023px) {
   .shell { flex-direction: column; }

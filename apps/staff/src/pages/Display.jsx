@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Logo, ByCompany, rupees } from '@foodhub/ui';
+import { Logo, rupees } from '@foodhub/ui';
 import { byId, SPECIAL_ID, isAvailable } from '@foodhub/data';
 import { useBoard, isDesk } from '../lib/board.js';
 
@@ -32,7 +32,7 @@ export default function Display() {
   return (
     <div className="dark pickup-tv" style={{ height: '100dvh', display: 'flex', flexDirection: 'column', padding: '3vh 3vw', gap: '3vh', overflow: 'hidden' }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 28 }}><Logo size={44} dark suffix="Pickup" /><ByCompany height={56} dark /></span>
+        <Logo size={44} dark suffix="Pickup" by />
         <span style={{ font: '800 44px var(--display)' }}>{clock.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span>
       </header>
       <div className="pickup-cols" style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '3vw', minHeight: 0 }}>
