@@ -10,6 +10,7 @@ import Menu from './sections/Menu.jsx';
 import Inventory from './sections/Inventory.jsx';
 import Staff from './sections/Staff.jsx';
 import Corporate from './sections/Corporate.jsx';
+import Passes from './sections/Passes.jsx';
 import Reports from './sections/Reports.jsx';
 import Settings from './sections/Settings.jsx';
 import CompanyHome from './sections/company/CompanyHome.jsx';
@@ -25,6 +26,7 @@ export const SECTIONS = [
   { id: 'inventory', label: 'Inventory', icon: 'box', sub: 'Ingredients, suppliers and wastage', C: Inventory },
   { id: 'staff', label: 'Staff', icon: 'users', sub: 'Team, shifts and permissions', C: Staff },
   { id: 'corporate', label: 'Corporate accounts', icon: 'building', sub: 'Companies giving employees meal credit · sample data', C: Corporate },
+  { id: 'passes', label: 'Meal passes', icon: 'ticket', sub: 'Monthly plans customers buy, and who is on one', C: Passes },
   { id: 'reports', label: 'Reports', icon: 'chart', sub: 'Sales, tax and menu performance · sample data', C: Reports },
   { id: 'settings', label: 'Settings', icon: 'gear', sub: 'How this cafeteria runs', C: Settings },
   // Company HR / finance portal
@@ -71,6 +73,7 @@ export default function Layout({ admin, onLogout }) {
     else if (store.menu.some(m => m.name.toLowerCase().includes(t))) target = 'menu';
     else if (store.staff.some(s => s.name.toLowerCase().includes(t))) target = allowed.includes('staff') ? 'staff' : cur.id;
     else if (store.inventory.some(i => i.name.toLowerCase().includes(t))) target = 'inventory';
+    else if (allowed.includes('passes') && (store.passes || []).some(p => p.name.toLowerCase().includes(t) || p.phone.includes(term) || p.id.toLowerCase() === t)) target = 'passes';
     nav(`/${target}?q=${encodeURIComponent(term)}`);
   }
 

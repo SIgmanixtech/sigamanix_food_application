@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useCallback, useEffect } from 'react';
 import { usePersisted } from '@foodhub/ui';
-import { byId, PLACES, TAX_RATE, MENU, CREDIT_WINDOWS, remaining, isAvailable, todayKey, KNOWN_CUSTOMERS, NOT_JAIN, HAS_ONION_GARLIC, companyForUser } from '@foodhub/data';
+import { byId, PLACES, TAX_RATE, MENU, remaining, isAvailable, todayKey, KNOWN_CUSTOMERS, NOT_JAIN, HAS_ONION_GARLIC, companyForUser, currentPass, passesOf, passCover, creditWho, creditLeftFor, creditWindows } from '@foodhub/data';
 import { useBoard, writeBoard, setStatus, nextStatus, stampFor, useShared } from '@foodhub/api';
 
 const Ctx = createContext(null);
@@ -14,6 +14,9 @@ export const VOUCHERS = {
   '2x points': { kind: 'points' },
   '+20 pts': { kind: 'instant' }
 };
+
+// How a customer can pay. Payments go through Razorpay.
+export const PAY_METHODS = [['gpay', 'UPI · GPay'], ['phonepe', 'UPI · PhonePe'], ['paytm', 'UPI · Paytm'], ['upi', 'Other UPI app'], ['card', 'Debit or credit card']];
 
 // The order's progress comes from the shared kitchen board (the backend's WebSocket in production).
 const LAST = { desk: 5, pickup: 4, dine: 3 };
@@ -40,7 +43,6 @@ export function StoreProvider({ children }) {
   const [lang, setLang] = usePersisted('fh.lang', 'English');
   const [diet, setDiet] = usePersisted('fh.diet', { Veg: false, Jain: false, 'No onion/garlic': false });
   const [notify, setNotify] = usePersisted('fh.notify', { whatsapp: true, offers: false });
-  const [creditLog, setCreditLog] = usePersisted('fh.credit', {}); // { 'YYYY-MM-DD': rupees used }
   const [vouchers, setVouchers] = usePersisted('fh.vouchers', []); // [{ id, prize, won, used }]
   const [spin, setSpin] = usePersisted('fh.spin', null); // { date, prize }
   const [myCatering, setCatering] = usePersisted('fh.catering', []);
@@ -48,6 +50,8 @@ export function StoreProvider({ children }) {
   const [board] = useBoard();
   const [sharedCatering] = useShared('catering');
   const [complaints] = useShared('complaints');
+  const [passList] = useShared('passes'); // shared with the counter and the admin portal
+  const [creditLedger] = useShared('credit'); // company credit used in the app, in group orders and at the counter
   // Meeting food and complaints show the answer from the company (HR) or the cafeteria admin.
   const catering = useMemo(() => myCatering.map(c => {
     const s = (sharedCatering || []).find(x => x.id === c.id);
@@ -92,7 +96,12 @@ export function StoreProvider({ children }) {
   const company = companyForUser(user);
   const allowance = company ? company.amount : 0;
 
-  const creditLeft = useCallback((day = todayKey()) => Math.max(0, allowance - (creditLog[day] || 0)), [allowance, creditLog]);
+  // Meal pass: the one running today (or bought to start next), and all of this customer's passes.
+  const pass = user ? currentPass(passList, user.phone) : null;
+  const myPasses = useMemo(() => (user ? passesOf(passList, user.phone) : []), [passList, user]);
+
+  // Company credit left on a day, from the one ledger every channel writes to (the API charges it, not this app).
+  const creditLeft = useCallback((day = todayKey()) => creditLeftFor(creditLedger, company, creditWho(user || {}), day), [creditLedger, company, user]);
 
   const qtyOf = useCallback(id => lines.filter(l => l.id === id).reduce((s, l) => s + l.qty, 0), [lines]);
   const roomFor = useCallback(id => left(byId(id)) - qtyOf(id), [qtyOf]);
@@ -137,7 +146,8 @@ export function StoreProvider({ children }) {
   const subtotal = lines.reduce((s, l) => s + l.qty * l.unit, 0);
 
   // Money for one order. Meal credit: only for company users, only in credit windows, never above what is left today.
-  const totals = useCallback(({ useCredit = false, fee = 0, voucher = null, day = todayKey(), window = null } = {}) => {
+  // Meal pass: after company credit, one meal per meal time per day, up to the meal's value.
+  const totals = useCallback(({ useCredit = false, usePass = false, fee = 0, voucher = null, day = todayKey(), window = null } = {}) => {
     let discount = 0;
     const v = voucher && VOUCHERS[voucher.prize];
     if (v && v.kind === 'item') { const l = lines.find(x => x.id === v.item); if (l) discount = byId(v.item).price; }
@@ -145,41 +155,41 @@ export function StoreProvider({ children }) {
     const taxable = Math.max(0, subtotal - discount);
     const tax = Math.round(taxable * TAX_RATE);
     const total = taxable + tax + fee;
-    const creditOk = !!company && (!window || (company.windows || CREDIT_WINDOWS).includes(window));
+    const creditOk = !!company && (!window || creditWindows(company).includes(window));
     const companyPays = useCredit && creditOk ? Math.min(creditLeft(day), total) : 0;
-    return { subtotal, discount, tax, fee, total, company: companyPays, you: total - companyPays, creditOk };
-  }, [subtotal, lines, company, creditLeft]);
+    const cover = passCover(pass, { day, window, amount: total - companyPays });
+    const passPays = usePass ? cover.amount : 0;
+    return { subtotal, discount, tax, fee, total, company: companyPays, pass: passPays, passOk: cover.amount > 0, passWhy: cover.why, you: total - companyPays - passPays, creditOk };
+  }, [subtotal, lines, company, creditLeft, pass]);
 
   const recordOrder = useCallback((o, voucherId, earned) => {
     setOrders(os => [o, ...os]);
-    if (o.company) setCreditLog(c => ({ ...c, [o.day]: (c[o.day] || 0) + o.company }));
     if (voucherId) setVouchers(vs => vs.map(v => v.id === voucherId ? { ...v, used: o.id } : v));
     setPoints(p => p + earned);
     setLines([]);
-  }, [setOrders, setCreditLog, setVouchers, setPoints, setLines]);
+  }, [setOrders, setVouchers, setPoints, setLines]);
 
   const cancelOrder = useCallback(id => {
     const o = orders.find(x => x.id === id);
     if (!o || o.status === 'cancelled') return false;
     setOrders(os => os.map(x => x.id === id ? { ...x, status: 'cancelled', restored: true } : x));
-    if (o.company) setCreditLog(c => ({ ...c, [o.day]: Math.max(0, (c[o.day] || 0) - o.company) }));
     if (o.voucherId) setVouchers(vs => vs.map(v => v.id === o.voucherId ? { ...v, used: null } : v));
     setPoints(p => Math.max(0, p - (o.earned || 0)));
     return true;
-  }, [orders, setOrders, setCreditLog, setVouchers, setPoints]);
+  }, [orders, setOrders, setVouchers, setPoints]);
 
   // Demo only: does the kitchen's or runner's next step for this order on the shared board.
-  // Orders the cafeteria cancelled: give back the meal credit, the reward and the points.
+  // Orders the cafeteria cancelled: give back the reward and the points. (Company credit and pass meals come back
+  // through the shared ledgers as soon as the ticket is cancelled, whichever app cancels it.)
   useEffect(() => {
     const gone = orders.filter(o => o.status === 'cancelled' && !o.restored);
     if (!gone.length) return;
     gone.forEach(o => {
-      if (o.company) setCreditLog(c => ({ ...c, [o.day]: Math.max(0, (c[o.day] || 0) - o.company) }));
       if (o.voucherId) setVouchers(vs => vs.map(v => v.id === o.voucherId ? { ...v, used: null } : v));
       setPoints(p => Math.max(0, p - (o.earned || 0)));
     });
     setOrders(os => os.map(o => gone.some(g => g.id === o.id) ? { ...o, restored: true } : o));
-  }, [orders, setOrders, setCreditLog, setVouchers, setPoints]);
+  }, [orders, setOrders, setVouchers, setPoints]);
 
   const advance = useCallback(id => writeBoard(b => {
     const t = b.tickets.find(x => x.no === id);
@@ -195,12 +205,12 @@ export function StoreProvider({ children }) {
   const orderedToday = orders.some(o => o.status !== 'cancelled' && o.day === todayKey());
 
   const value = useMemo(() => ({
-    user, setUser, logout, company, allowance, creditLeft, known,
+    user, setUser, logout, company, allowance, creditLeft, known, pass, myPasses,
     place, setPlace, lines, setLines, addLine, changeQty, changeLine, qtyOf, roomFor, count, subtotal, totals,
     orders, setOrders, recordOrder, cancelOrder, advance, rateOrder, orderedToday,
     points, setPoints, lang, setLang, diet, setDiet, notify, setNotify,
     vouchers, setVouchers, spin, setSpin, catering, setCatering, tickets, setTickets, group, setGroup
-  }), [user, setUser, logout, company, allowance, creditLeft, known, place, setPlace, lines, setLines, addLine, changeQty, changeLine, qtyOf, roomFor, count, subtotal, totals,
+  }), [user, setUser, logout, company, allowance, creditLeft, known, pass, myPasses, place, setPlace, lines, setLines, addLine, changeQty, changeLine, qtyOf, roomFor, count, subtotal, totals,
     orders, setOrders, recordOrder, cancelOrder, advance, rateOrder, orderedToday, points, setPoints, lang, setLang, diet, setDiet, notify, setNotify,
     vouchers, setVouchers, spin, setSpin, catering, setCatering, tickets, setTickets, group, setGroup]);
 

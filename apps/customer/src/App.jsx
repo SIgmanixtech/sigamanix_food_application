@@ -19,6 +19,7 @@ import Rewards from './pages/Rewards.jsx';
 import Profile from './pages/Profile.jsx';
 import Invoice from './pages/Invoice.jsx';
 import Help from './pages/Help.jsx';
+import Plans from './pages/Plans.jsx';
 
 // /q/:place is what the printed QR stickers open: it remembers the place, then shows the menu.
 function QrEntry() {
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="/meeting" element={<Meeting />} />
         <Route path="/rewards" element={<Rewards />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/plans" element={<Plans />} />
         <Route path="/q/:place" element={<QrEntry />} />
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>

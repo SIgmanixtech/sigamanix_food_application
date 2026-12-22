@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, VegMark, Plate, rupees, useToast } from '@foodhub/ui';
-import { LIVE, CATEGORIES, SPECIAL_ID, byId, remaining, isAvailable, currentWindow, nextWindow, floorRunSlots, fmtMins, dishName } from '@foodhub/data';
+import { LIVE, CATEGORIES, SPECIAL_ID, byId, remaining, isAvailable, currentWindow, nextWindow, floorRunSlots, fmtMins, dishName, passStatus, passLeft, passCover, todayKey } from '@foodhub/data';
 import { useStore, useVisibleMenu } from '../store.jsx';
 import { BottomNav, CartBar, CartPanel } from '../components.jsx';
 
 export default function Home() {
-  const { place, user, qtyOf, roomFor, changeQty, lang, diet, orders } = useStore();
+  const { place, user, qtyOf, roomFor, changeQty, lang, diet, orders, pass } = useStore();
   const toast = useToast();
   const menu = useVisibleMenu();
   const [cat, setCat] = useState('All');
@@ -73,6 +73,14 @@ export default function Home() {
             <span className="pulse" style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--green)' }} />
             <b style={{ flex: 1, fontSize: 14 }}>#{activeOrder.id} is on its way through the kitchen</b>
             <span style={{ fontWeight: 600, fontSize: 13 }}>Track →</span>
+          </Link>
+        )}
+        {pass && ['Active', 'Paused today'].includes(passStatus(pass)) && (
+          <Link to="/plans" style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1px solid var(--line)', color: 'var(--ink)', borderRadius: 16, padding: '10px 14px', textDecoration: 'none', fontSize: 13 }}>
+            <Icon name="ticket" size={18} color="var(--green)" />
+            <span style={{ flex: 1 }}><b>{pass.planName}</b> · {Object.keys(pass.slots).map(w => `${passLeft(pass, w)} ${w.toLowerCase()}`).join(', ')} left
+              {win && pass.slots[win.id] ? ` · ${passCover(pass, { day: todayKey(), window: win.id, amount: 1 }).why || `${win.id} now is on the pass`}` : ''}</span>
+            <Icon name="arrowRight" size={14} color="var(--muted)" />
           </Link>
         )}
         <label className="home-search" style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 22, background: '#fff', border: '1px solid var(--line)' }}>

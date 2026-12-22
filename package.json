@@ -17,9 +17,16 @@
     "build:staff": "npm run build -w apps/staff",
     "build:admin": "npm run build -w apps/admin",
     "build:site": "npm run build && node scripts/site.mjs",
-    "preview:site": "npx --yes serve site -s -l 4173"
+    "preview:site": "npx --yes serve site -s -l 4173",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.71.1"
+  },
+  "devDependencies": {
+    "rollup": "npm:@rollup/wasm-node@^4.71.1"
   }
 }

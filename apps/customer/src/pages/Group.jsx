@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon, rupees, Modal, Field, useToast } from '@foodhub/ui';
-import { GROUP_MEMBERS, byId, PLACES, TAX_RATE, floorRunSlots, fmtMins, todayKey, tomorrowKey, CREDIT_WINDOWS, remaining } from '@foodhub/data';
+import { GROUP_MEMBERS, byId, PLACES, TAX_RATE, floorRunSlots, fmtMins, todayKey, tomorrowKey, remaining, creditWindows } from '@foodhub/data';
 import { api } from '@foodhub/api';
 import { useStore } from '../store.jsx';
 import { TopBar, LoginGate } from '../components.jsx';
@@ -73,7 +73,7 @@ export default function Group() {
   const link = `order.foodhub.in/g/${group.code}`;
   const split = group.split;
   const myTotal = withTax(split === 'me' ? total : myAmount);
-  const creditOk = !!company && CREDIT_WINDOWS.includes(group.window);
+  const creditOk = !!company && creditWindows(company).includes(group.window);
   // Meal credit covers only your own share. It cannot pay for colleagues.
   const credit = creditOk ? Math.min(creditLeft(group.day), withTax(myAmount)) : 0;
   const youPay = myTotal - credit;
@@ -100,7 +100,7 @@ export default function Group() {
     try {
       const allLines = keep.flatMap(m => m.items.map(([id, q]) => ({ key: m.name + id, id, qty: q, unit: byId(id).price, opts: null, note: m.me ? '' : 'For ' + m.name })));
       const sub = allLines.reduce((s, l) => s + l.qty * l.unit, 0);
-      const order = await api.placeOrder({ items: allLines, mode: 'desk', group: group.code, placeObj: place, total: withTax(sub), cust: `${user.name} · group of ${keep.length}`, pay: [credit ? `Company credit ${rupees(credit)}` : '', youPay ? `UPI ${rupees(youPay)}` : ''].filter(Boolean).join(' · '), slotLabel: new Date(group.runAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) });
+      const order = await api.placeOrder({ items: allLines, mode: 'desk', group: group.code, placeObj: place, total: withTax(sub), creditAmount: credit, day: group.day, window: group.window, phone: user.phone, email: user.email, companyId: user.companyId, cust: `${user.name} · group of ${keep.length}`, pay: [credit ? `Company credit ${rupees(credit)}` : '', youPay ? `UPI ${rupees(youPay)}` : ''].filter(Boolean).join(' · '), slotLabel: new Date(group.runAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) });
       const earned = Math.floor(youPay / 10);
       recordOrder({
         id: order.id, code: order.code, lines: allLines, mode: 'desk', where: `${place.label} · ${place.where}`, slotLabel: new Date(group.runAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),

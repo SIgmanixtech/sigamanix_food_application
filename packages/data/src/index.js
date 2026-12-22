@@ -172,8 +172,8 @@ export const ADMIN_USERS = [
   { email: 'finance@sigmanix.com', name: 'Rohit', role: 'company', company: 'sgx', title: 'Finance · Sigmanix Tech' }
 ];
 export const ADMIN_ROLE_SECTIONS = {
-  admin: ['dashboard', 'orders', 'complaints', 'menu', 'inventory', 'staff', 'corporate', 'reports', 'settings'],
-  manager: ['dashboard', 'orders', 'complaints', 'menu', 'inventory', 'staff', 'reports'],
+  admin: ['dashboard', 'orders', 'complaints', 'menu', 'inventory', 'staff', 'corporate', 'passes', 'reports', 'settings'],
+  manager: ['dashboard', 'orders', 'complaints', 'menu', 'inventory', 'staff', 'passes', 'reports'],
   company: ['company', 'employees', 'approvals', 'invoices']
 };
 
@@ -268,3 +268,112 @@ export const RUNNERS = ['Ravi', 'Kiran (relief)', 'Suresh (manager)'];
 export const TABLES = Array.from({ length: 12 }, (_, i) => ({ id: 'table-' + (i + 1), label: 'Table ' + (i + 1), seats: i < 8 ? 4 : 6 }));
 
 export const newDeliveryCode = () => String(Math.floor(1000 + Math.random() * 9000));
+
+/* ------------------------------------------------------------------ */
+/* Company meal credit: one shared ledger for every channel.           */
+/* ------------------------------------------------------------------ */
+// Ledger entry, one per order or counter bill that used credit:
+//   { order, who, companyId, day, window, amount, at, by: 'app' | 'group' | 'counter' }
+// The daily allowance belongs to the employee's verified work e-mail (HR gives credit per e-mail), so two phone
+// numbers linked to one e-mail share one allowance. Accounts with no e-mail fall back to the phone number.
+export const creditWho = ({ email, phone } = {}) => (email ? 'e:' + email.trim().toLowerCase() : 'p:' + localPhone(phone));
+export const creditUsedOn = (ledger, who, day = todayKey()) => (ledger || []).filter(e => e.who === who && e.day === day).reduce((s, e) => s + e.amount, 0);
+export const creditLeftFor = (ledger, company, who, day = todayKey()) => (company ? Math.max(0, company.amount - creditUsedOn(ledger, who, day)) : 0);
+export const creditWindows = company => company?.windows || CREDIT_WINDOWS;
+
+// How much credit one order may use, or why none. Used by the screens (to show it) and by the API (to enforce it).
+export function creditCheck(ledger, { company, who, day = todayKey(), window, amount }) {
+  const no = why => ({ amount: 0, left: company ? creditLeftFor(ledger, company, who, day) : 0, why });
+  if (!company) return no('No company meal credit on this account');
+  const wins = creditWindows(company);
+  if (!window || !wins.includes(window)) return no(`${company.name} credit works for ${wins.join(' and ').toLowerCase()} only`);
+  const left = creditLeftFor(ledger, company, who, day);
+  if (!left) return no(`No meal credit left ${day === todayKey() ? 'today' : 'that day'}`);
+  if (!(amount > 0)) return no('Nothing to pay');
+  return { amount: Math.min(left, amount), left, why: '' };
+}
+
+/* ------------------------------------------------------------------ */
+/* Meal pass: a prepaid monthly plan the customer buys for themselves. */
+/* ------------------------------------------------------------------ */
+// An order in a meal time the pass covers uses one meal from it, up to that meal's value (cap); the customer pays
+// the rest. At most one pass meal per meal time per day. Company meal credit is used first, then the pass.
+// slots: meal time -> { meals in the pass, value each meal covers }. The admin portal edits plans and rules.
+export const MEAL_PLANS = [
+  { id: 'lunch12', name: 'Lunch Pass 12', price: 1350, days: 30, slots: { Lunch: { meals: 12, cap: 120 } }, blurb: 'For hybrid weeks: about 3 office days a week', active: true },
+  { id: 'lunch20', name: 'Lunch Pass 20', price: 2200, days: 30, slots: { Lunch: { meals: 20, cap: 120 } }, blurb: 'Lunch on every working day of the month', tag: 'Most popular', active: true },
+  { id: 'lunchsnack', name: 'Lunch + Snacks', price: 2900, days: 30, slots: { Lunch: { meals: 20, cap: 120 }, Snacks: { meals: 20, cap: 50 } }, blurb: 'Lunch and an evening snack on every working day', active: true }
+];
+// pauseDays: days a customer may pause in one pass (the pass ends that much later).
+// refundUnused: cancelling refunds the value of the meals not yet used. renewDays: renewal opens this many days before the end.
+export const PASS_RULES = { pauseDays: 5, refundUnused: true, renewDays: 3 };
+
+export const localPhone = p => String(p || '').replace(/^\+91/, '');
+export const addDays = (key, n) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return todayKey(d); };
+export const fmtDay = key => new Date(key + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+export const planMeals = p => Object.values(p.slots).reduce((s, x) => s + x.meals, 0);
+export const planValue = p => Object.values(p.slots).reduce((s, x) => s + x.meals * x.cap, 0);
+
+// A pass keeps its own copy of the plan (price, days, slots), so later plan edits only change new passes.
+export const passEnd = p => addDays(p.start, p.days - 1 + (p.paused || []).length);
+export const passUsed = (p, win) => (p.used || []).filter(u => !win || u.window === win).length;
+export const passLeft = (p, win) => (win ? Math.max(0, (p.slots[win]?.meals || 0) - passUsed(p, win)) : Object.keys(p.slots).reduce((s, w) => s + passLeft(p, w), 0));
+export const passLeftValue = p => Object.keys(p.slots).reduce((s, w) => s + passLeft(p, w) * p.slots[w].cap, 0);
+export const passDaysLeft = (p, day = todayKey()) => Math.max(0, Math.round((new Date(passEnd(p) + 'T12:00:00') - new Date(day + 'T12:00:00')) / 864e5) + 1);
+
+export function passStatus(p, day = todayKey()) {
+  if (p.status === 'cancelled') return 'Cancelled';
+  if (day < p.start) return 'Starts soon';
+  if (day > passEnd(p)) return 'Expired';
+  if (!passLeft(p)) return 'Used up';
+  if ((p.paused || []).includes(day)) return 'Paused today';
+  return 'Active';
+}
+
+// A customer's passes, newest first, and the one that counts today (or the next one, if none is running).
+export const passesOf = (list, phone) => (list || []).filter(p => p.phone === localPhone(phone)).sort((a, b) => b.bought - a.bought);
+export function currentPass(list, phone, day = todayKey()) {
+  const mine = passesOf(list, phone).filter(p => p.status !== 'cancelled');
+  return mine.find(p => p.start <= day && day <= passEnd(p)) || mine.find(p => p.start > day) || null;
+}
+export const nextPass = (list, phone, day = todayKey()) => passesOf(list, phone).find(p => p.status !== 'cancelled' && p.start > day) || null;
+
+// How much of one order (after company credit) a pass pays, or why it cannot be used.
+export function passCover(p, { day = todayKey(), window, amount }) {
+  const no = why => ({ amount: 0, why });
+  if (!p) return no('No meal pass');
+  const st = passStatus(p, day);
+  if (st === 'Starts soon') return no(`Your pass starts on ${fmtDay(p.start)}`);
+  if (st === 'Expired' || st === 'Cancelled') return no('Your pass has ended');
+  if ((p.paused || []).includes(day)) return no(`You paused your pass on ${fmtDay(day)}`);
+  if (!window) return no('No meal time is open right now');
+  if (!p.slots[window]) return no(`Your pass covers ${Object.keys(p.slots).join(' and ').toLowerCase()} only`);
+  if (!passLeft(p, window)) return no(`No ${window.toLowerCase()} meals left on your pass`);
+  if ((p.used || []).some(u => u.day === day && u.window === window)) return no(`Pass already used for ${window.toLowerCase()} ${day === todayKey() ? 'today' : 'that day'}`);
+  if (amount <= 0) return no('Nothing left to pay');
+  return { amount: Math.min(p.slots[window].cap, amount), why: '' };
+}
+
+// Pausing: from tomorrow, inside the pass, not on a day already used, and not when the next pass is already bought.
+export function pauseProblem(p, day, list, rules = PASS_RULES) {
+  if (day <= todayKey()) return 'You can pause from tomorrow onwards';
+  if (day < p.start || day > passEnd(p)) return 'That day is outside your pass';
+  if ((p.used || []).some(u => u.day === day)) return 'You already ordered with the pass that day';
+  if ((p.paused || []).length >= rules.pauseDays) return `You can pause up to ${rules.pauseDays} days in one pass`;
+  if (nextPass(list, p.phone)) return 'Your next pass is already bought, so this one cannot be moved';
+  return '';
+}
+// Renewal opens a few days before the end, or straight away once the meals are used up.
+export function canRenew(p, rules = PASS_RULES, day = todayKey()) {
+  if (!p || ['Expired', 'Cancelled', 'Used up'].includes(passStatus(p, day))) return true;
+  return passStatus(p, day) !== 'Starts soon' && passDaysLeft(p, day) <= rules.renewDays;
+}
+// A renewal starts the day after the running pass ends; a new pass starts today.
+export const renewStart = (p, day = todayKey()) => (p && ['Active', 'Paused today'].includes(passStatus(p, day)) ? addDays(passEnd(p), 1) : day);
+// Refund when a pass is cancelled: all of it before it starts, else the value of the unused meals.
+export function passRefund(p, rules = PASS_RULES, day = todayKey()) {
+  if (p.status === 'cancelled' || ['Expired', 'Used up'].includes(passStatus(p, day))) return 0;
+  if (day < p.start) return p.price;
+  if (!rules.refundUnused) return 0;
+  return Math.round(p.price * passLeftValue(p) / planValue(p));
+}

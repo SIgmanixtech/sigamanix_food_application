@@ -12,10 +12,10 @@ export default function Invoice() {
   const own = orders.find(o => o.id === id);
   const sample = ORDER_HISTORY.find(o => o.id === id);
 
-  let rows, sub, discount = 0, tax, fee = 0, total, company = 0, you, date, payWith, cancelled = false;
+  let rows, sub, discount = 0, tax, fee = 0, total, company = 0, pass = 0, you, date, payWith, cancelled = false;
   if (own) {
     rows = own.lines.map(l => [byId(l.id).name + (l.opts?.size === 'large' ? ' (Large)' : ''), l.qty, l.unit]);
-    ({ subtotal: sub, discount, tax, fee, total, company, you } = own);
+    ({ subtotal: sub, discount, tax, fee, total, company, you } = own); pass = own.pass || 0;
     date = new Date(own.at); payWith = own.payWith; cancelled = own.status === 'cancelled';
   } else if (sample) {
     rows = sample.items.map(([d, q]) => [byId(d).name, q, byId(d).price]);
@@ -54,7 +54,8 @@ export default function Invoice() {
             {fee > 0 && <div className="item-row"><span className="muted">Express delivery</span><span>{rupees(fee)}</span></div>}
             <div className="item-row" style={{ font: '800 16px var(--display)', borderTop: '1px solid var(--line)', paddingTop: 8 }}><span>Total</span><span>{rupees(total)}</span></div>
             {company > 0 && <div className="item-row"><span className="muted">Paid by {own.companyName} (meal credit)</span><span>{rupees(company)}</span></div>}
-            <div className="item-row"><span className="muted">Paid by you · {payWith}</span><span>{rupees(you)}</span></div>
+            {pass > 0 && <div className="item-row"><span className="muted">Meal pass ({own.passName})</span><span>{rupees(pass)}</span></div>}
+            {(you > 0 || (!company && !pass)) && <div className="item-row"><span className="muted">Paid by you · {payWith}</span><span>{rupees(you)}</span></div>}
           </div>
           <span className="tiny muted" style={{ textAlign: 'center' }}>This is a computer generated invoice. Tax rates to be confirmed by the cafeteria's CA.</span>
         </article>

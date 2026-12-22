@@ -114,7 +114,7 @@ export default function Track() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 0' }}>
             <Icon name="x" size={40} />
             <div style={{ font: '800 24px/1.2 var(--display)' }}>{order.cancelledBy === 'cafeteria' ? 'The cafeteria cancelled this order' : 'Order cancelled'}</div>
-            <span className="small" style={{ color: 'var(--on-dark-2)' }}>{order.you > 0 ? `${rupees(order.you)} goes back to your ${order.payWith} in 3–5 working days.` : ''}{order.company ? ` ${rupees(order.company)} meal credit is back in today's balance.` : ''}</span>
+            <span className="small" style={{ color: 'var(--on-dark-2)' }}>{order.you > 0 ? `${rupees(order.you)} goes back to your ${order.payWith} in 3–5 working days.` : ''}{order.company ? ` ${rupees(order.company)} meal credit is back in today's balance.` : ''}{order.pass ? ' The meal is back on your meal pass.' : ''}</span>
           </div>
         ) : (
           <>
@@ -164,7 +164,7 @@ export default function Track() {
             <div className="card" style={{ flex: 1, padding: 14 }}>
               <div className="tiny muted">{order.mode === 'pickup' ? 'Collect from' : order.mode === 'dine' ? 'Serving at' : 'Delivering to'}</div>
               <div style={{ font: '700 17px var(--display)' }}>{order.where.split(' · ')[0]}</div>
-              <div style={{ fontSize: 11 }} className="muted">{order.you > 0 ? `Paid ${rupees(order.you)}` : 'Meal credit'}{order.company && order.you > 0 ? ` + ${rupees(order.company)} credit` : ''}</div>
+              <div style={{ fontSize: 11 }} className="muted">{order.you > 0 ? `Paid ${rupees(order.you)}` : order.payWith}{order.company && order.you > 0 ? ` + ${rupees(order.company)} credit` : ''}{order.pass && order.you > 0 ? ` + pass` : ''}</div>
             </div>
           </div>
         )}
@@ -188,7 +188,7 @@ export default function Track() {
       {asking && (
         <Modal title="Cancel this order?" sub={`#${order.id} · ${rupees(order.total)}`} onClose={() => setAsking(false)}
           footer={<><button className="btn" onClick={() => setAsking(false)}>Keep order</button><button className="btn btn-primary" style={{ background: 'var(--nonveg)', borderColor: 'var(--nonveg)' }} disabled={busy} onClick={doCancel}>{busy ? 'Cancelling…' : 'Yes, cancel'}</button></>}>
-          <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>The kitchen has not started yet, so you get everything back: {order.you > 0 ? `${rupees(order.you)} to your ${order.payWith}` : ''}{order.company ? `${order.you > 0 ? ' and ' : ''}${rupees(order.company)} meal credit` : ''}.</p>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>The kitchen has not started yet, so you get everything back: {order.you > 0 ? `${rupees(order.you)} to your ${order.payWith}` : ''}{order.company ? `${order.you > 0 ? ' and ' : ''}${rupees(order.company)} meal credit` : ''}{order.pass ? `${order.you > 0 || order.company ? ' and ' : ''}the meal on your pass` : ''}.</p>
         </Modal>
       )}
     </div>

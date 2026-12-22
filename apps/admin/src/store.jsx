@@ -17,6 +17,8 @@ const seed = {
   wastage: () => [{ type: 'Cooked, not sold', kg: 6.4 }, { type: 'Expired stock', kg: 2.1 }, { type: 'Plate returns', kg: 3.8 }],
   settings: SEEDS.settings,
   admins: SEEDS.admins,
+  plans: SEEDS.plans,
+  passRules: SEEDS.passRules,
   invoices: () => ({ 'nl-Nov': 'Paid', 'sgx-Nov': 'Paid', 'bp-Nov': 'Paid', 'kd-Nov': 'Paid', 'sgx-Oct': 'Paid', 'bp-Oct': 'Paid' }),
   audit: () => []
 };
@@ -56,6 +58,7 @@ export function AdminStore({ user, children }) {
   // Menu with today's live sales (app orders and counter bills) and the kitchen's sold-out list.
   const [soldDelta] = useShared('sold');
   const [complaints, setComplaints] = useShared('complaints');
+  const [passes] = useShared('passes'); // changed through the API (cancel, refund) so the rules are checked
   const d = id => (soldDelta || {})[id] || 0;
   const menu = useMemo(() => st.menu.map(m => ({ ...m, sold: (m.sold || 0) + d(m.id), kitchenOff: board.soldOut.includes(m.id) })), [st.menu, soldDelta, board.soldOut]); // eslint-disable-line react-hooks/exhaustive-deps
   const setMenu = useCallback(fn => st.setMenu(cur => {
@@ -64,7 +67,7 @@ export function AdminStore({ user, children }) {
     return next.map(({ kitchenOff, ...m }) => ({ ...m, sold: (m.sold || 0) - d(m.id) })); // eslint-disable-line no-unused-vars
   }), [st.setMenu, soldDelta]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <Ctx.Provider value={{ ...st, menu, setMenu, orders, setOrders, board, updateBoard, complaints, setComplaints, log, reset, user }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...st, menu, setMenu, orders, setOrders, board, updateBoard, complaints, setComplaints, passes, log, reset, user }}>{children}</Ctx.Provider>;
 }
 
 export const useAdmin = () => useContext(Ctx);
@@ -75,7 +78,7 @@ export const can = (user, action) => {
     editPrices: ['admin'], editLimits: ['admin', 'manager'], addDish: ['admin'],
     manageStaff: ['admin'], toggleDuty: ['admin', 'manager'],
     refundAny: ['admin'], refundSmall: ['admin', 'manager'], cancelOrder: ['admin', 'manager'],
-    receiveStock: ['admin', 'manager'], settings: ['admin'], corporate: ['admin']
+    receiveStock: ['admin', 'manager'], settings: ['admin'], corporate: ['admin'], managePasses: ['admin']
   };
   return (rules[action] || []).includes(r);
 };
