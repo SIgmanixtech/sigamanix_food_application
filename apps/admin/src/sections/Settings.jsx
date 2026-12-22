@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Switch, Field, Icon, QrArt, Modal, ByCompany, useToast } from '@foodhub/ui';
 import { GSTIN_RE, FSSAI_RE, TABLES, MEETING_ROOMS, fmtMins } from '@foodhub/data';
 import { useAdmin } from '../store.jsx';
@@ -142,16 +143,17 @@ export default function Settings() {
         </Modal>
       )}
 
-      <div className="qr-sheet" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, padding: 16 }}>
+      {/* Rendered straight into <body>: printing hides the whole page (.shell), and the sheet must not be inside it. */}
+      {createPortal(<div className="qr-sheet" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, padding: 16 }}>
         {QR[qr].map(([id, label]) => (
-          <div key={id} style={{ border: '1px dashed #999', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, breakInside: 'avoid' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><b style={{ font: '800 16px var(--display)', whiteSpace: 'nowrap' }}>Food<span style={{ color: 'var(--saffron-line)' }}>Hub</span></b><ByCompany height={20} /></span>
+          <div key={id} style={{ border: '1px dashed #999', borderRadius: 12, padding: '10px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, breakInside: 'avoid' }}>
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}><b style={{ font: '800 17px/1.1 var(--display)', whiteSpace: 'nowrap' }}>Food<span style={{ color: 'var(--saffron-line)' }}>Hub</span></b><ByCompany height={15} /></span>
             <QrArt text={'order.foodhub.in/q/' + id} size={130} />
             <span style={{ fontSize: 12, textAlign: 'center' }}>{label}</span>
             <span style={{ fontSize: 10, color: '#666' }}>Scan to order to this spot</span>
           </div>
         ))}
-      </div>
+      </div>, document.body)}
     </>
   );
 }

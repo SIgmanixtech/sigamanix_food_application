@@ -87,7 +87,7 @@ export function Plate({ c1 = '#E8B85C', c2 = '#C2410C', size = 60 }) {
   );
 }
 
-// The FoodHub wordmark. With `by`, it is the combined "FoodHub by Sigmanix" lockup.
+// The FoodHub wordmark. With `by`, it is the combined lockup: "by Sigmanix" on a second line under FoodHub.
 export function Logo({ size = 24, dark = false, suffix, by = false }) {
   const mark = (
     <span style={{ font: `800 ${size}px var(--display)`, color: dark ? 'var(--on-dark)' : 'var(--ink)', letterSpacing: -0.5, whiteSpace: 'nowrap' }}>
@@ -97,9 +97,9 @@ export function Logo({ size = 24, dark = false, suffix, by = false }) {
   );
   if (!by) return mark;
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(size * 0.4), flexShrink: 0, whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: Math.round(size * 0.08), flexShrink: 0, whiteSpace: 'nowrap', lineHeight: 1.1 }}>
       {mark}
-      <ByCompany height={Math.round(size * 1.25)} dark={dark} />
+      <ByCompany height={Math.round(size * 0.85)} dark={dark} />
     </span>
   );
 }

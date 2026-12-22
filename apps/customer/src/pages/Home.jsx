@@ -36,7 +36,7 @@ export default function Home() {
       <div className="home-layout">
       <div className="home-main">
       <div className="home-top" style={{ padding: '22px 20px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div className="mobile-only" style={{ display: 'flex', alignItems: 'center' }}><Logo size={22} by /></div>
+        <div className="mobile-only" style={{ display: 'flex', alignItems: 'center' }}><Logo size={26} by /></div>
         <div className="mobile-only" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <Link to="/profile" className="btn" style={{ height: 40, padding: '0 14px 0 10px', fontWeight: 500, fontSize: 13, minWidth: 0 }}>
             <Icon name="pin" size={18} color="var(--green)" /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{place.label} · {place.where}</span><Icon name="chevronDown" size={14} color="var(--muted)" />

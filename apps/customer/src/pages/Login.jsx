@@ -100,7 +100,7 @@ export default function Login() {
     <div className="screen login-layout" style={{ background: 'var(--cream)' }}>
       <div className="login-brand" style={{ background: 'var(--green)', color: 'var(--on-dark)', padding: '28px 24px 36px', borderRadius: '0 0 32px 32px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Logo size={22} dark by />
+          <Logo size={26} dark by />
           {as === 'customer' && step !== 'phone' && <span className="tiny" style={{ color: 'var(--on-dark-2)' }}>Step {['phone', 'otp', 'profile'].indexOf(step) + 1} of {draft ? 3 : 2}</span>}
         </div>
         <h1 className="h1" style={{ color: 'var(--on-dark)', fontSize: 30 }}>{head[0]}</h1>

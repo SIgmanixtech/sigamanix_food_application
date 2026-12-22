@@ -11,9 +11,6 @@
 .bar > div { height: 8px; border-radius: 4px; }
 .scroll-x { overflow-x: auto; }
 
-/* Small phones: the top bar has room for "FoodHub by Sigmanix" but not the section name too
-   (the page heading already shows it), so the name is hidden but keeps its space. */
-@media (max-width: 440px) { .mtop-title { visibility: hidden; } }
 /* Tablets and phones: sections move into a slide-in menu behind a top bar */
 @media (max-width: 1023px) {
   .shell { flex-direction: column; }
@@ -51,6 +48,6 @@
   .card { break-inside: avoid; }
   .fh-overlay { position: static; background: none; padding: 0; backdrop-filter: none; }
   .fh-modal { box-shadow: none; max-height: none; }
-  body.printing-qr .shell, body.printing-qr .fh-overlay { display: none !important; }
+  body.printing-qr #root, body.printing-qr .shell, body.printing-qr .fh-overlay { display: none !important; }
   body.printing-qr .qr-sheet { display: grid !important; }
 }
