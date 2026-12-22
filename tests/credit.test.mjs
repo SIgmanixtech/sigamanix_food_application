@@ -6,7 +6,7 @@ import { api, read, write, writeBoard, setStatus, releaseOrder } from '../packag
 import { todayKey, tomorrowKey, creditLeftFor, creditWho, companyForUser } from '../packages/data/src/index.js';
 
 const day = todayKey();
-// Venu: Sigmanix Tech, ₹100 a day, lunch and snacks.
+// Venu: Sigmanix, ₹100 a day, lunch and snacks.
 const VENU = { phone: '+919876543210', email: 'venu@sigmanix.com', companyId: 'sgx' };
 const appOrder = (credit, extra = {}) => api.placeOrder({ items: [{ id: 'thali', qty: 1 }], mode: 'pickup', total: 126, day, window: 'Lunch', creditAmount: credit, cust: 'Venu', ...VENU, ...extra });
 const counter = (order, amount, extra = {}) => api.useCreditAtCounter({ phone: '9876543210', email: VENU.email, companyId: 'sgx', order, day, window: 'Lunch', amount, ...extra });

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ByCompany } from '@foodhub/ui';
 import { useStore } from '../store.jsx';
 
 export default function Splash() {
@@ -32,7 +33,7 @@ export default function Splash() {
       <div className="sp-up" style={{ animationDelay: '3.2s', position: 'absolute', left: 24, right: 24, bottom: 48, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
         <Link to={user ? '/home' : '/login'} className="btn btn-saffron btn-block" style={{ maxWidth: 420 }}>{user ? `Continue as ${user.name}` : 'Start ordering'}</Link>
         <div style={{ display: 'flex', gap: 18, alignItems: 'center', fontSize: 13, color: 'var(--on-dark-2)' }}>
-          <span>by Sigmanix</span>
+          <ByCompany height={18} dark />
           <button onClick={() => setRun(r => r + 1)} style={{ background: 'none', border: '1px solid rgba(244,241,232,.3)', color: 'var(--on-dark)', borderRadius: 16, height: 32, padding: '0 14px', fontSize: 13 }}>Replay animation</button>
         </div>
       </div>

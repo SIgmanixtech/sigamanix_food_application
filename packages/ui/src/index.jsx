@@ -96,6 +96,23 @@ export function Logo({ size = 24, dark = false, suffix }) {
   );
 }
 
+// The company behind FoodHub. Two versions of the wordmark: black letters for light backgrounds, cream for dark ones.
+export const COMPANY = 'Sigmanix';
+const COMPANY_LOGO = { light: new URL('./assets/sigmanix-logo.png', import.meta.url).href, dark: new URL('./assets/sigmanix-logo-on-dark.png', import.meta.url).href, ratio: 847 / 220 };
+export function CompanyLogo({ height = 20, dark = false, style }) {
+  const width = Math.round(height * COMPANY_LOGO.ratio);
+  // Fixed width, so a flex column (align-items: stretch) cannot stretch it.
+  return <img src={dark ? COMPANY_LOGO.dark : COMPANY_LOGO.light} alt={COMPANY} width={width} height={height} style={{ display: 'block', height, width, flexShrink: 0, ...style }} />;
+}
+// "by Sigmanix", shown under or beside the FoodHub wordmark.
+export function ByCompany({ height = 16, dark = false, style }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(height * 0.35), fontSize: Math.round(height * 0.8), color: dark ? 'var(--on-dark-2)' : 'var(--muted)', ...style }}>
+      by <CompanyLogo height={height} dark={dark} />
+    </span>
+  );
+}
+
 export function Switch({ on, onChange, label }) {
   return <button className="switch" role="switch" aria-checked={on ? 'true' : 'false'} aria-label={label} onClick={() => onChange(!on)} />;
 }

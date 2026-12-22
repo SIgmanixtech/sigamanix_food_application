@@ -1,3 +1,5 @@
+<img src="packages/ui/src/assets/sigmanix-logo.png" alt="Sigmanix" height="48">
+
 # FoodHub frontend
 
 The three FoodHub web apps for the Sigmanix cafeteria, in one repository:
@@ -99,7 +101,7 @@ apps/
   staff/      React + Vite, PWA with offline POS queue
   admin/      React + Vite, not indexed by search engines
 packages/
-  ui/         colours, fonts (self-hosted), buttons, icons, shared components
+  ui/         colours, fonts (self-hosted), buttons, icons, shared components, Sigmanix logo (src/assets)
   data/       sample data used until the backend is connected
   api/        one API client for all apps; returns sample data while VITE_API_URL is empty
 ```

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Icon, Logo, rupees, Empty } from '@foodhub/ui';
+import { Icon, CompanyLogo, rupees, Empty } from '@foodhub/ui';
 import { ORDER_HISTORY, byId, TAX_RATE } from '@foodhub/data';
 import { useStore } from '../store.jsx';
 import { TopBar } from '../components.jsx';
@@ -37,7 +37,7 @@ export default function Invoice() {
       <div style={{ padding: '8px 16px 32px' }}>
         <article className="card invoice" style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 22 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><Logo size={22} /><span className="tiny muted">Sigmanix Cafeteria · Tower A<br />GSTIN [GSTIN] · FSSAI [FSSAI number]</span></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><CompanyLogo height={30} /><span className="tiny muted">Sigmanix Cafeteria · Tower A<br />GSTIN [GSTIN] · FSSAI [FSSAI number]</span></div>
             <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ font: '800 16px var(--display)' }}>TAX INVOICE</b><span className="tiny muted">No. INV-{id.replace(/\D/g, '')}</span><span className="tiny muted">{date ? date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Earlier order'}</span></div>
           </div>
           {cancelled && <div className="notice bad"><Icon name="x" size={16} /><span>This order was cancelled and refunded. Keep this as a credit note.</span></div>}

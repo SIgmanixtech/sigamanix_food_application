@@ -111,7 +111,7 @@ export const INVENTORY = [
 ];
 
 export const COMPANIES = [
-  { id: 'sgx', name: 'Sigmanix Tech', ini: 'SX', floor: 'Floors 2–3', emp: 64, spent: 118400, amount: 100, team: [['Training', 42600], ['Tech', 31800], ['Marketing', 24100], ['Founders office', 19900]], tint: '#FDBA4D' },
+  { id: 'sgx', name: 'Sigmanix', ini: 'SX', floor: 'Floors 2–3', emp: 64, spent: 118400, amount: 100, team: [['Training', 42600], ['Tech', 31800], ['Marketing', 24100], ['Founders office', 19900]], tint: '#FDBA4D' },
   { id: 'bp', name: 'Brightpath Analytics', ini: 'BA', floor: 'Floor 3', emp: 38, spent: 84250, amount: 120, team: [['Data', 38200], ['Sales', 26400], ['Ops', 19650]], tint: '#8FD3A8' },
   { id: 'kd', name: 'Kavya Design Studio', ini: 'KD', floor: 'Floor 4', emp: 12, spent: 18960, amount: 80, team: [['Design', 12100], ['Studio ops', 6860]], tint: '#F4C08A' },
   { id: 'nl', name: 'Northline Logistics', ini: 'NL', floor: 'Floor 1', emp: 51, spent: 102700, amount: 150, team: [['Dispatch', 48600], ['Support', 31900], ['Finance', 22200]], tint: '#CFE5D7' }
@@ -169,7 +169,7 @@ export const ADMIN_USERS = [
   { email: 'venu@sigmanix.com', name: 'Venu', role: 'admin', title: 'Cafeteria admin' },
   { email: 'suresh@sigmanix.com', name: 'Suresh', role: 'manager', title: 'Cafeteria manager' },
   { email: 'hr@brightpath.in', name: 'Meera', role: 'company', company: 'bp', title: 'HR · Brightpath Analytics' },
-  { email: 'finance@sigmanix.com', name: 'Rohit', role: 'company', company: 'sgx', title: 'Finance · Sigmanix Tech' }
+  { email: 'finance@sigmanix.com', name: 'Rohit', role: 'company', company: 'sgx', title: 'Finance · Sigmanix' }
 ];
 export const ADMIN_ROLE_SECTIONS = {
   admin: ['dashboard', 'orders', 'complaints', 'menu', 'inventory', 'staff', 'corporate', 'passes', 'reports', 'settings'],
