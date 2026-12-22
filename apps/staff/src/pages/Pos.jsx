@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon, Plate, rupees, Modal, QrArt, CodeBoxes, Keypad, Field, Empty, usePersisted, useToast } from '@foodhub/ui';
-import { MENU, CATEGORIES, TAX_RATE, byId, remaining, TABLES, KNOWN_CUSTOMERS, COMPANIES, CREDIT_WINDOWS, currentWindow, todayKey } from '@foodhub/data';
-import { api } from '@foodhub/api';
+import { MENU, CATEGORIES, TAX_RATE, byId, remaining, TABLES, KNOWN_CUSTOMERS, currentWindow, todayKey, currentPass, passCover, passLeft, companyForUser, creditWho, creditLeftFor, creditWindows } from '@foodhub/data';
+import { api, useShared, releaseOrder } from '@foodhub/api';
 import { useBoard, setStatus, addSold } from '../lib/board.js';
 import { StaffBadge, ManagerPin, endSession } from '../lib/session.jsx';
 
 const QUEUE_KEY = 'foodhub.pos.queue';
 const readQueue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } };
 const writeQueue = q => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* storage full or blocked */ } };
-const PAYS = [['UPI', 'qr', 'UPI QR'], ['Cash', 'cash', 'Cash'], ['Card', 'card', 'Card'], ['Credit', 'building', 'Meal credit']];
+const PAYS = [['UPI', 'qr', 'UPI QR'], ['Cash', 'cash', 'Cash'], ['Card', 'card', 'Card'], ['Credit', 'building', 'Meal credit'], ['Pass', 'ticket', 'Meal pass']];
 const OPENING_FLOAT = 2000;
 const time = ts => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
@@ -20,19 +20,34 @@ function PayModal({ total, pay, onDone, onClose }) {
   const [emp, setEmp] = useState(null);
   const [empErr, setEmpErr] = useState('');
   const [restBy, setRestBy] = useState('UPI');
-  const [creditLog, setCreditLog] = usePersisted('foodhub.pos.credit', {});
+  const [creditLedger] = useShared('credit'); // the one company-credit ledger the app and group orders also use
+  const [passes] = useShared('passes'); // the same passes the customer app and admin portal see
+  const [found, setFound] = useState(null);
   const t = Number(tendered) || 0;
   const win = currentWindow();
 
+  function lookupPass() {
+    if (!/^[6-9]\d{9}$/.test(phone)) { setEmpErr('Enter the 10-digit mobile number'); return; }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setEmpErr('The meal pass needs the network. Take another payment method.'); return; }
+    const p = currentPass(passes, phone);
+    if (!p) { setEmpErr('No meal pass on this number. They can buy one in the FoodHub app.'); return; }
+    const c = passCover(p, { day: todayKey(), window: win?.id, amount: total });
+    setFound({ pass: p, cover: c.amount, why: c.why }); setEmpErr('');
+  }
+
   function lookup() {
     const k = KNOWN_CUSTOMERS[phone];
-    const c = k?.companyId && COMPANIES.find(x => x.id === k.companyId);
+    // companyForUser also refuses a company that is switched off and an employee HR has paused.
+    const c = k && companyForUser({ companyId: k.companyId, email: k.email });
     if (!/^[6-9]\d{9}$/.test(phone)) { setEmpErr('Enter the 10-digit mobile number'); return; }
     if (!c) { setEmpErr('No company meal credit on this number. Ask them to link their work e-mail in the app.'); return; }
-    if (!win || !CREDIT_WINDOWS.includes(win.id)) { setEmpErr(`${c.name} credit works for ${CREDIT_WINDOWS.join(' and ').toLowerCase()} only.`); return; }
-    const used = creditLog[todayKey() + phone] || 0;
-    setEmp({ name: k.name, company: c, left: Math.max(0, c.amount - used) }); setEmpErr('');
+    const wins = creditWindows(c);
+    if (!win || !wins.includes(win.id)) { setEmpErr(`${c.name} credit works for ${wins.join(' and ').toLowerCase()} only.`); return; }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setEmpErr('Meal credit needs the network. Take another payment method.'); return; }
+    setEmp({ name: k.name, email: k.email, company: c }); setEmpErr('');
   }
+  // Live balance: drops at once if the same person spends credit in the app while the cashier is waiting.
+  const empLeft = emp ? creditLeftFor(creditLedger, emp.company, creditWho({ email: emp.email, phone }), todayKey()) : 0;
 
   if (pay === 'Cash') {
     const quick = [total, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100, 500].filter((v, i, a) => a.indexOf(v) === i && v >= total);
@@ -57,13 +72,49 @@ function PayModal({ total, pay, onDone, onClose }) {
       </Modal>
     );
   }
+  // Meal pass: one meal off the pass, the rest paid another way
+  if (pay === 'Pass') {
+    const covered = found ? found.cover : 0, rest = total - covered;
+    return (
+      <Modal title={`Meal pass · ${rupees(total)}`} sub="Ask for the mobile number the pass is on" onClose={onClose} width={440}
+        footer={found && <button className="btn btn-primary" style={{ height: 52, flex: 1 }} disabled={!covered} onClick={() => onDone({
+          method: rest ? `Pass + ${restBy}` : 'Meal pass', cash: rest && restBy === 'Cash' ? rest : 0, cust: found.pass.name,
+          note: `${found.pass.planName} ${rupees(covered)} for ${found.pass.name}${rest ? ` · ${restBy} ${rupees(rest)}` : ''}`,
+          pass: { id: found.pass.id, amount: covered, window: win.id, day: todayKey() }
+        })}>{!covered ? 'Pass cannot pay this bill' : rest ? `Collected ${rupees(rest)} by ${restBy} · done` : 'Charge to meal pass'}</button>}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className={'input' + (empErr ? ' bad' : '')} inputMode="numeric" autoFocus maxLength={10} value={phone} placeholder="98765 43210" aria-label="Mobile number" onChange={e => { setPhone(e.target.value.replace(/\D/g, '')); setFound(null); setEmpErr(''); }} onKeyDown={e => { if (e.key === 'Enter') lookupPass(); }} />
+          <button className="btn btn-primary" onClick={lookupPass}>Find</button>
+        </div>
+        {empErr && <span className="fh-err">{empErr}</span>}
+        {api.isMock && !found && <span className="tiny muted">Demo: 9000000002 (Kiran, Lunch Pass 20)</span>}
+        {found && (
+          <div className="card pop" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="item-row"><b>{found.pass.name} · {found.pass.planName}</b><span className={'tag ' + (covered ? 'good' : 'warn')}>{covered ? 'Valid' : 'Not today'}</span></div>
+            <div className="item-row"><span className="muted">Meals left</span><b>{Object.keys(found.pass.slots).map(w => `${passLeft(found.pass, w)} ${w.toLowerCase()}`).join(' · ')}</b></div>
+            {covered ? <div className="item-row"><span className="muted">Pass pays (one {win.id.toLowerCase()} meal)</span><b style={{ color: 'var(--veg)' }}>{rupees(covered)}</b></div>
+              : <span className="small" style={{ color: 'var(--warn-fg)' }}>{found.why}</span>}
+            {covered > 0 && rest > 0 && (
+              <>
+                <div className="item-row"><span className="muted">Collect the rest</span><b>{rupees(rest)}</b></div>
+                <div className="seg">{['UPI', 'Cash', 'Card'].map(m => <button key={m} className={restBy === m ? 'on' : ''} onClick={() => setRestBy(m)}>{m}</button>)}</div>
+              </>
+            )}
+          </div>
+        )}
+      </Modal>
+    );
+  }
   // Meal credit, with the rest paid another way
-  const covered = emp ? Math.min(emp.left, total) : 0, rest = total - covered;
+  const covered = emp ? Math.min(empLeft, total) : 0, rest = total - covered;
   return (
     <Modal title={`Meal credit · ${rupees(total)}`} sub="Ask for the employee's registered mobile number" onClose={onClose} width={440}
       footer={emp && <button className="btn btn-primary" style={{ height: 52, flex: 1 }} disabled={!covered} onClick={() => {
-        setCreditLog(c => ({ ...c, [todayKey() + phone]: (c[todayKey() + phone] || 0) + covered }));
-        onDone({ method: rest ? `Credit + ${restBy}` : 'Meal credit', cash: rest && restBy === 'Cash' ? rest : 0, note: `${emp.company.name} ${rupees(covered)} for ${emp.name}${rest ? ` · ${restBy} ${rupees(rest)}` : ''}` });
+        onDone({
+          method: rest ? `Credit + ${restBy}` : 'Meal credit', cash: rest && restBy === 'Cash' ? rest : 0, cust: emp.name,
+          note: `${emp.company.name} ${rupees(covered)} for ${emp.name}${rest ? ` · ${restBy} ${rupees(rest)}` : ''}`,
+          credit: { phone, email: emp.email, companyId: emp.company.id, amount: covered, window: win.id, day: todayKey() }
+        });
       }}>{!covered ? 'No credit left today' : rest ? `Collected ${rupees(rest)} by ${restBy} · done` : 'Charge to meal credit'}</button>}>
       <div style={{ display: 'flex', gap: 8 }}>
         <input className={'input' + (empErr ? ' bad' : '')} inputMode="numeric" autoFocus maxLength={10} value={phone} placeholder="98765 43210" onChange={e => { setPhone(e.target.value.replace(/\D/g, '')); setEmp(null); setEmpErr(''); }} onKeyDown={e => { if (e.key === 'Enter') lookup(); }} />
@@ -74,7 +125,7 @@ function PayModal({ total, pay, onDone, onClose }) {
       {emp && (
         <div className="card pop" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="item-row"><b>{emp.name} · {emp.company.name}</b><span className="tag good">Verified</span></div>
-          <div className="item-row"><span className="muted">Credit left today</span><b>{rupees(emp.left)}</b></div>
+          <div className="item-row"><span className="muted">Credit left today</span><b>{rupees(empLeft)}</b></div>
           <div className="item-row"><span className="muted">Credit pays</span><b style={{ color: 'var(--veg)' }}>{rupees(covered)}</b></div>
           {rest > 0 && (
             <>
@@ -175,13 +226,18 @@ export default function Pos({ staff }) {
   }
 
   async function finish(p) {
+    // Pass or credit is charged first: if it was used elsewhere a moment ago, nothing is billed and the cashier picks another way.
+    try {
+      if (p.pass) await api.usePassAtCounter(p.pass.id, { order: billNo, day: p.pass.day, window: p.pass.window, amount: p.pass.amount });
+      if (p.credit) await api.useCreditAtCounter({ ...p.credit, order: billNo });
+    } catch (e) { releaseOrder(billNo); toast(e.message, 'bad'); return; } // no bill: undo a pass meal taken before credit failed
     setPaying(false);
     const no = billNo;
     const items = ids.map(id => [byId(id).name, bill[id], byId(id).station, '', '']);
     const order = { no, channel: 'POS', type, pay: p.method, items: ids.map(id => [id, bill[id]]), total };
     const rec = { no, at: Date.now(), items: ids.map(id => [byId(id).name, bill[id], byId(id).price]), sub, tax, total, type: type === 'Dine-in' ? `Dine-in · ${table}` : type, pay: p.method, note: p.note, cash: p.cash, staff: staff.name, status: 'paid' };
     setBills(b => [rec, ...b]);
-    update(b => ({ ...b, nextBill: b.nextBill + 1, tickets: [...b.tickets, { no, type: type === 'Dine-in' ? `Dine-in · ${table.replace('Table ', 'T')}` : type === 'Takeaway' ? 'Counter' : 'Pickup', channel: 'POS', items, allergy: '', createdAt: Date.now(), acceptedAt: Date.now(), status: 'cooking', code: '', cust: type === 'Dine-in' ? table : 'Walk-in', total, pay: `${p.method} ${rupees(total)}`, refunded: 0, history: [`Billed by ${staff.name}`], runner: null }] }));
+    update(b => ({ ...b, nextBill: b.nextBill + 1, tickets: [...b.tickets, { no, type: type === 'Dine-in' ? `Dine-in · ${table.replace('Table ', 'T')}` : type === 'Takeaway' ? 'Counter' : 'Pickup', channel: 'POS', items, allergy: '', createdAt: Date.now(), acceptedAt: Date.now(), status: 'cooking', code: '', cust: p.cust || (type === 'Dine-in' ? table : 'Walk-in'), total, pay: `${p.method} ${rupees(total)}`, refunded: 0, history: [`Billed by ${staff.name}`], runner: null }] }));
     addSold(ids.map(id => [id, bill[id]]));
     if (online) { try { await api.placeOrder(order); } catch { writeQueue([...readQueue(), order]); setQueued(readQueue().length); } }
     else { writeQueue([...readQueue(), order]); setQueued(readQueue().length); }
@@ -211,6 +267,7 @@ export default function Pos({ staff }) {
     setBills(bs => bs.map(x => x.no === b.no ? { ...x, status: 'void', voidBy: managerName, voidReason: voidReason.trim(), cash: 0 } : x));
     update(bd => ({ ...bd, tickets: bd.tickets.map(t => (t.no === b.no && !['collected', 'served', 'cancelled'].includes(t.status) ? { ...t, status: 'cancelled', refunded: t.total, history: [...(t.history || []), `Voided by ${managerName}: ${voidReason.trim()}`] } : t)) }));
     addSold(b.items.map(([n, q]) => [(MENU.find(m => m.name === n) || {}).id, q]).filter(x => x[0]), -1);
+    releaseOrder(b.no); // a voided bill gives back its pass meal and company credit
     toast(`${b.no} voided by ${managerName}${b.cash ? ` · return ${rupees(b.cash)} cash` : ''}`, 'info');
     setVoiding(null); setMgr(null); setVoidReason('');
   }
@@ -314,7 +371,7 @@ export default function Pos({ staff }) {
                 <div className="item-row"><span className="muted">Cashier</span><b>{staff.name}</b></div>
                 <div className="item-row"><span className="muted">Started</span><b>{time(shift.since)}</b></div>
                 <div className="item-row"><span className="muted">Bills</span><b>{mine.filter(b => b.status === 'paid').length} paid · {mine.filter(b => b.status === 'void').length} void</b></div>
-                {['UPI', 'Cash', 'Card', 'Credit'].map(m => <div key={m} className="item-row"><span className="muted">{m === 'Credit' ? 'Meal credit' : m} sales</span><b>{rupees(mine.filter(b => b.status === 'paid' && b.pay.startsWith(m === 'Credit' ? 'Credit' : m) || (m === 'Credit' && b.pay === 'Meal credit' && b.status === 'paid')).reduce((s, b) => s + b.total, 0))}</b></div>)}
+                {[['UPI', 'UPI'], ['Cash', 'Cash'], ['Card', 'Card'], ['Credit', 'Meal credit'], ['Pass', 'Meal pass']].map(([m, label]) => <div key={m} className="item-row"><span className="muted">{label} sales</span><b>{rupees(mine.filter(b => b.status === 'paid' && (b.pay.startsWith(m) || b.pay === label)).reduce((s, b) => s + b.total, 0))}</b></div>)}
                 <div className="item-row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8, font: '800 18px var(--display)' }}><span>Total sales</span><span>{rupees(mine.filter(b => b.status === 'paid').reduce((s, b) => s + b.total, 0))}</span></div>
               </div>
               <div className="card" style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -356,7 +413,7 @@ export default function Pos({ staff }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }} className="muted"><span>Subtotal</span><span>{rupees(sub)}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }} className="muted"><span>Taxes</span><span>{rupees(tax)}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', font: '800 22px var(--display)' }}><span>Total</span><span>{rupees(total)}</span></div>
-              {!paid && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 6 }}>
+              {!paid && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(64px, 1fr))', gap: 6 }}>
                 {PAYS.map(([k, ic, l]) => <button key={k} onClick={() => setPay(k)} aria-pressed={pay === k} style={{ height: 56, borderRadius: 12, border: `1.5px solid ${pay === k ? 'var(--saffron-line)' : 'var(--line)'}`, background: pay === k ? 'var(--saffron-soft)' : '#fff', fontSize: 12, fontWeight: 600, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3 }}><Icon name={ic} size={20} color="var(--green)" stroke={1.9} />{l}</button>)}
               </div>}
               {paid

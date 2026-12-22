@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon, Switch, rupees, Modal, Field, CodeBoxes, Keypad, useToast } from '@foodhub/ui';
-import { PLACES, CREDIT_WINDOWS, companyForEmail } from '@foodhub/data';
+import { PLACES, CREDIT_WINDOWS, companyForEmail, passStatus, passLeft, passEnd, fmtDay } from '@foodhub/data';
 import { api, DEMO } from '@foodhub/api';
 import { useStore } from '../store.jsx';
 import { BottomNav } from '../components.jsx';
@@ -60,7 +60,7 @@ function LinkEmail({ onClose }) {
 export default function Profile() {
   const nav = useNavigate();
   const toast = useToast();
-  const { user, setUser, logout, company, creditLeft, place, setPlace, lang, setLang, diet, setDiet, notify, setNotify, points, tickets } = useStore();
+  const { user, setUser, logout, company, creditLeft, place, setPlace, lang, setLang, diet, setDiet, notify, setNotify, points, tickets, pass } = useStore();
   const [linking, setLinking] = useState(false);
   const [editName, setEditName] = useState(false);
   const [name, setName] = useState(user?.name || '');
@@ -104,6 +104,20 @@ export default function Profile() {
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><b>Link your work e-mail</b><span className="tiny muted">Get your company's daily meal credit and book meeting food</span></span>
             <Icon name="arrowRight" size={16} color="var(--green)" />
           </button>
+        )}
+        {user && (
+          <Link to="/plans" className="card lift" style={{ display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none', color: 'var(--ink)', ...(pass ? {} : { border: '1.5px dashed var(--green)' }) }}>
+            <Icon name="ticket" color="var(--green)" />
+            {pass ? (
+              <>
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><b>{pass.planName}</b><span className="tiny muted">{passStatus(pass) === 'Starts soon' ? `Starts on ${fmtDay(pass.start)}` : `${passStatus(pass)} · until ${fmtDay(passEnd(pass))}`}</span></span>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}><b style={{ font: '800 20px var(--display)' }}>{passLeft(pass)}</b><span className="tiny muted">meals left</span></span>
+              </>
+            ) : (
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><b>Get a meal pass</b><span className="tiny muted">Prepaid monthly lunches, cheaper than paying each day</span></span>
+            )}
+            <Icon name="arrowRight" size={16} color="var(--green)" />
+          </Link>
         )}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <b style={{ fontSize: 15 }}>Deliver to</b>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Icon, Plate, VegMark, rupees, Empty, useToast } from '@foodhub/ui';
-import { MENU, isAvailable, remaining, TAX_RATE, dishName } from '@foodhub/data';
+import { MENU, isAvailable, remaining, TAX_RATE, dishName, currentWindow, todayKey, creditWindows } from '@foodhub/data';
 import { api } from '@foodhub/api';
 import { useStore } from '../store.jsx';
 import { TopBar, LoginGate } from '../components.jsx';
@@ -10,7 +10,7 @@ import { TopBar, LoginGate } from '../components.jsx';
 export default function JoinGroup() {
   const { code } = useParams();
   const toast = useToast();
-  const { user, group, lang, company } = useStore();
+  const { user, group, lang, company, creditLeft } = useStore();
   const [pick, setPick] = useState({});
   const [joined, setJoined] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,11 +24,13 @@ export default function JoinGroup() {
   const ids = Object.keys(pick).filter(id => pick[id] > 0);
   const sub = ids.reduce((s, id) => s + MENU.find(m => m.id === id).price * pick[id], 0);
   const total = sub + Math.round(sub * TAX_RATE);
-  const credit = company ? Math.min(company.amount, total) : 0;
+  // Your share can use what is left of today's company credit, in a meal time the company pays for.
+  const win = currentWindow();
+  const credit = company && win && creditWindows(company).includes(win.id) ? Math.min(creditLeft(), total) : 0;
 
   async function pay() {
     setBusy(true);
-    try { await api.placeOrder({ group: code, items: ids.map(id => [id, pick[id]]) }); setJoined(true); }
+    try { await api.placeOrder({ group: code, items: ids.map(id => [id, pick[id]]), total, creditAmount: credit, day: todayKey(), window: win?.id, phone: user.phone, email: user.email, companyId: user.companyId }); setJoined(true); }
     catch (e) { toast(e.message, 'bad'); }
     setBusy(false);
   }

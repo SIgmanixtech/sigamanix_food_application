@@ -3,17 +3,16 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Icon, rupees, Modal, useToast } from '@foodhub/ui';
 import { byId, OPTIONS, TABLES, floorRunSlots, currentWindow, fmtMins, todayKey, tomorrowKey, CREDIT_WINDOWS, dishName, remaining, LIVE } from '@foodhub/data';
 import { api, useBoard } from '@foodhub/api';
-import { useStore, VOUCHERS } from '../store.jsx';
+import { useStore, VOUCHERS, PAY_METHODS } from '../store.jsx';
 import { TopBar, Line } from '../components.jsx';
 
 const MODES = [['desk', 'desk', 'To my desk'], ['pickup', 'bag', 'Pickup'], ['dine', 'dine', 'Dine-in']];
-const PAY_METHODS = [['gpay', 'UPI · GPay'], ['phonepe', 'UPI · PhonePe'], ['paytm', 'UPI · Paytm'], ['upi', 'Other UPI app'], ['card', 'Debit or credit card']];
 const EXPRESS_FEE = 20;
 
 export default function Cart() {
   const nav = useNavigate();
   const toast = useToast();
-  const { lines, changeLine, totals, place, user, company, creditLeft, recordOrder, vouchers, lang } = useStore();
+  const { lines, changeLine, totals, place, user, company, creditLeft, recordOrder, vouchers, lang, pass } = useStore();
   const now = new Date();
   const openNow = !!currentWindow(now);
   const deskOn = LIVE.toggles.desk !== false;
@@ -23,6 +22,7 @@ export default function Cart() {
   const [slot, setSlot] = useState(0);
   const [table, setTable] = useState(place.kind === 'table' ? place.label : '');
   const [credit, setCredit] = useState(!!company);
+  const [usePass, setUsePass] = useState(true);
   const [voucherId, setVoucherId] = useState(null);
   const [payWith, setPayWith] = useState('gpay');
   const [picker, setPicker] = useState(false);
@@ -54,8 +54,9 @@ export default function Cart() {
   const day = pick?.tomorrow ? tomorrowKey() : todayKey();
   const usable = vouchers.filter(v => !v.used && ['item', 'pct', 'points'].includes(VOUCHERS[v.prize]?.kind));
   const voucher = usable.find(v => v.id === voucherId) || null;
-  const t = totals({ useCredit: credit, fee, voucher, day, window: pick?.win });
+  const t = totals({ useCredit: credit, usePass, fee, voucher, day, window: pick?.win });
   const coPct = t.total ? Math.round(t.company / t.total * 100) : 0;
+  const covered = [t.company && `${company.name} meal credit`, t.pass && 'your meal pass'].filter(Boolean).join(' and ');
   const left = creditLeft(day);
   const itemVoucherMissing = voucher && VOUCHERS[voucher.prize].kind === 'item' && !lines.some(l => l.id === VOUCHERS[voucher.prize].item);
   const blocker = !user && LIVE.toggles.guest === false ? 'Guest ordering is switched off here. Log in with your mobile number to order.'
@@ -72,13 +73,14 @@ export default function Cart() {
       if (oversold) throw new Error(`${byId(oversold.id).name} just sold out. Remove it to continue.`);
       const where = mode === 'desk' ? place.label + ' · ' + place.where : mode === 'dine' ? table : 'Counter 2';
       const slotLabel = pick.express ? 'Express' : pick.at ? (pick.tomorrow ? 'Tomorrow ' : '') + fmtMins(pick.at) : pick.top;
-      const payLabel = [t.company ? `Company credit ${rupees(t.company)}` : '', t.you ? `${PAY_METHODS.find(p => p[0] === payWith)[1]} ${rupees(t.you)}` : ''].filter(Boolean).join(' · ');
-      const order = await api.placeOrder({ items: lines, mode, slot: pick.key, slotLabel, place: where, placeObj: place, useCredit: credit, total: t.total, payWith, pay: payLabel, cust: user ? `${user.name}${company ? ' · ' + company.name.split(' ')[0] : ''}` : 'Guest' });
+      const payLabel = [t.company ? `Company credit ${rupees(t.company)}` : '', t.pass ? `Meal pass ${rupees(t.pass)}` : '', t.you ? `${PAY_METHODS.find(p => p[0] === payWith)[1]} ${rupees(t.you)}` : ''].filter(Boolean).join(' · ');
+      const order = await api.placeOrder({ items: lines, mode, slot: pick.key, slotLabel, place: where, placeObj: place, useCredit: credit, creditAmount: t.company, phone: user?.phone, email: user?.email, companyId: user?.companyId, passId: t.pass ? pass.id : null, passAmount: t.pass, day, window: pick.win, total: t.total, payWith, pay: payLabel, cust: user ? `${user.name}${company ? ' · ' + company.name.split(' ')[0] : ''}` : 'Guest' });
       const earned = Math.floor(t.you / 10) * (voucher && VOUCHERS[voucher.prize].kind === 'points' ? 2 : 1);
       recordOrder({
         id: order.id, code: order.code, lines, mode, where, slotLabel: pick.express ? 'Express' : pick.at ? (pick.tomorrow ? 'Tomorrow ' : '') + fmtMins(pick.at) : pick.top,
         subtotal: t.subtotal, discount: t.discount, tax: t.tax, fee: t.fee, total: t.total, company: t.company, you: t.you, companyName: t.company ? company.name : null,
-        payWith: t.you > 0 ? PAY_METHODS.find(p => p[0] === payWith)[1] : 'Meal credit', voucherId: voucher?.id || null, voucherLabel: voucher ? voucher.prize : null, earned,
+        pass: t.pass, passId: t.pass ? pass.id : null, passName: t.pass ? pass.planName : null,
+        payWith: t.you > 0 ? PAY_METHODS.find(p => p[0] === payWith)[1] : [t.company && 'Meal credit', t.pass && 'Meal pass'].filter(Boolean).join(' + '), voucherId: voucher?.id || null, voucherLabel: voucher ? voucher.prize : null, earned,
         at: Date.now(), day, stage: 0, status: 'active', eta: Math.max(...lines.map(l => byId(l.id).time)) + (mode === 'desk' && !pick.express ? 10 : 2)
       }, voucher?.id, earned);
       nav('/track/' + order.id, { replace: true });
@@ -154,6 +156,7 @@ export default function Cart() {
           {fee > 0 && <Line label="Express delivery" value={rupees(fee)} />}
           <div style={{ height: 1, background: 'var(--line)' }} />
           <Line label="Total" value={rupees(t.total)} strong />
+          {(t.company > 0 || t.pass > 0) && <div className="mobile-only"><Line label="You pay" value={rupees(t.you)} strong /></div>}
         </div>
         </div>
 
@@ -165,6 +168,7 @@ export default function Cart() {
           <Line label="Taxes" value={rupees(t.tax)} />
           {fee > 0 && <Line label="Express delivery" value={rupees(fee)} />}
           {t.company > 0 && <Line label={`${company.name} meal credit`} value={'−' + rupees(t.company)} tone="var(--veg)" />}
+          {t.pass > 0 && <Line label={`Meal pass · ${pass.planName}`} value={'−' + rupees(t.pass)} tone="var(--veg)" />}
           <div style={{ height: 1, background: 'var(--line)' }} />
           <Line label="You pay" value={rupees(t.you)} strong />
         </div>
@@ -198,9 +202,23 @@ export default function Cart() {
           <Link to="/login" state={{ from: '/cart' }} className="card" style={{ textDecoration: 'none', color: 'var(--ink)', fontSize: 13, display: 'flex', gap: 10, alignItems: 'center' }}><Icon name="user" color="var(--green)" /><span style={{ flex: 1 }}>Ordering as a guest. Log in to use company meal credit and earn Lunch Club points.</span><Icon name="arrowRight" size={16} /></Link>
         )}
 
+        {user && pass && (
+          <label className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: t.passOk ? 'pointer' : 'default', border: `1.5px solid ${usePass && t.passOk ? 'var(--green)' : 'var(--line)'}` }}>
+            <Icon name="ticket" color="var(--green)" />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <b style={{ fontSize: 15 }}>Use meal pass{t.pass > 0 ? ` · −${rupees(t.pass)}` : ''}</b>
+              <span className="tiny muted">{t.passOk ? `${pass.planName} · covers up to ${rupees(pass.slots[pick.win].cap)} · one ${pick.win.toLowerCase()} meal from the pass` : t.passWhy}</span>
+            </span>
+            <input type="checkbox" checked={usePass && t.passOk} disabled={!t.passOk} onChange={() => setUsePass(v => !v)} style={{ width: 22, height: 22, accentColor: 'var(--green)', margin: 0 }} />
+          </label>
+        )}
+        {user && !pass && (
+          <Link to="/plans" className="card" style={{ textDecoration: 'none', color: 'var(--ink)', fontSize: 13, display: 'flex', gap: 10, alignItems: 'center' }}><Icon name="ticket" color="var(--green)" /><span style={{ flex: 1 }}>Eat here most days? Save with a monthly meal pass.</span><Icon name="arrowRight" size={16} /></Link>
+        )}
+
         {t.you > 0
           ? <button onClick={() => setPicker(true)} className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 4px', border: 0, background: 'none', textAlign: 'left' }}><Icon name="card" size={18} color="var(--green)" />Pay {rupees(t.you)} by {PAY_METHODS.find(p => p[0] === payWith)[1]}<span style={{ marginLeft: 'auto', color: 'var(--green)', fontWeight: 600 }}>Change</span></button>
-          : <div className="notice good"><Icon name="check" size={16} /><span>Fully covered by {company?.name} meal credit. Nothing to pay.</span></div>}
+          : <div className="notice good"><Icon name="check" size={16} /><span>Fully covered by {covered}. Nothing to pay.</span></div>}
         {blocker && <div className="notice bad"><Icon name="alert" size={16} /><span>{blocker}</span></div>}
         <button className="btn btn-primary btn-block desk-only" style={{ height: 56, borderRadius: 28, fontSize: 16 }} disabled={paying || !!blocker} onClick={pay}>
           {paying ? (t.you > 0 ? `Waiting for ${PAY_METHODS.find(p => p[0] === payWith)[1].replace('UPI · ', '')}…` : 'Placing your order…') : t.you > 0 ? `Pay ${rupees(t.you)}` : 'Place order'}

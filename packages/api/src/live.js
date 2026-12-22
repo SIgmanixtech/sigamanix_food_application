@@ -16,7 +16,11 @@ export const KEYS = {
   employees: 'foodhub.admin.employees',
   catering: 'foodhub.admin.catering',
   settings: 'foodhub.admin.settings',
-  admins: 'foodhub.admin.admins'
+  admins: 'foodhub.admin.admins',
+  plans: 'foodhub.admin.plans',
+  passRules: 'foodhub.admin.passRules',
+  passes: 'foodhub.passes',
+  credit: 'foodhub.credit' // company meal credit used, every channel
 };
 export const LIVE_EVENT = 'fh-live';
 
@@ -28,7 +32,9 @@ const BASE = {
   employees: JSON.parse(JSON.stringify(data.COMPANY_EMPLOYEES)),
   windows: data.MEAL_WINDOWS.map(w => ({ ...w })),
   admins: data.ADMIN_USERS.map(u => ({ ...u })),
-  domains: { ...data.COMPANY_DOMAINS }
+  domains: { ...data.COMPANY_DOMAINS },
+  plans: JSON.parse(JSON.stringify(data.MEAL_PLANS)),
+  passRules: { ...data.PASS_RULES }
 };
 const domainOf = id => Object.keys(BASE.domains).find(d => BASE.domains[d] === id) || '';
 const priceOf = name => (BASE.menu.find(m => m.name === name) || {}).price || 0;
@@ -55,6 +61,33 @@ function seedBoard() {
   return { tickets: [...cooking, ...older], soldOut: ['vbiryani'], bumped: 46, last: null, nextBill: 119, nextApp: 2050 };
 }
 
+// Sample meal-pass holders. Kiran (9000000002) has a running Lunch Pass 20 to try in the app and at the counter.
+function seedPasses() {
+  const today = data.todayKey();
+  const day = n => data.addDays(today, n);
+  const plan = id => BASE.plans.find(p => p.id === id);
+  let orderNo = 1600; // past orders paid with a pass
+  const make = (id, planId, phone, name, startIn, usedDays, extra = {}) => {
+    const p = plan(planId);
+    const start = day(startIn);
+    return {
+      id, planId, planName: p.name, price: p.price, days: p.days, slots: JSON.parse(JSON.stringify(p.slots)),
+      phone, name, start, bought: new Date(start + 'T09:00:00').getTime() - 864e5, payWith: 'UPI · GPay', paused: [], status: 'active',
+      used: usedDays.map(([d, w = 'Lunch', amount = 120], i) => ({ order: 'FH-' + (orderNo += 3), day: day(d), window: w, amount, at: new Date(day(d) + 'T13:05:00').getTime(), by: i % 3 ? 'app' : 'counter' })),
+      ...extra
+    };
+  };
+  const weekdays = (from, to) => { const out = []; for (let i = from; i <= to; i++) { const d = new Date(day(i) + 'T12:00:00').getDay(); if (d && d < 6) out.push(i); } return out; };
+  return [
+    make('MP-1004', 'lunch20', '9000000002', 'Kiran', -11, weekdays(-11, -1).filter(d => d !== weekdays(-11, -1)[4]).slice(0, 7).map(d => [d, 'Lunch', [118, 120, 96, 120, 104, 120, 89][(-d) % 7]]), { paused: [day(weekdays(-11, -1)[4])] }),
+    make('MP-1001', 'lunch20', '9000000002', 'Kiran', -41, weekdays(-41, -12).slice(0, 18).map(d => [d])),
+    make('MP-1005', 'lunchsnack', '9000000011', 'Meena', -6, weekdays(-6, -1).flatMap(d => [[d], [d, 'Snacks', 45]])),
+    make('MP-1006', 'lunch12', '9000000012', 'Rahul', -20, weekdays(-20, -1).filter((_, i) => i % 2 === 0).map(d => [d])),
+    make('MP-1003', 'lunch20', '9000000013', 'Arjun', -25, weekdays(-25, -15).slice(0, 4).map(d => [d]), { status: 'cancelled', cancelledAt: new Date(day(-14) + 'T18:00:00').getTime(), refund: 1760, cancelledBy: 'Customer' }),
+    make('MP-1007', 'lunch20', '9000000014', 'Divya', -27, weekdays(-27, -1).slice(0, 19).map(d => [d]))
+  ];
+}
+
 export const SEEDS = {
   menu: () => BASE.menu.map(m => ({ ...m, live: m.id !== 'vbiryani', slots: m.cat === 'Beverages' || m.cat === 'Snacks' ? ['Breakfast', 'Lunch', 'Snacks', 'Dinner'] : ['Lunch', 'Dinner'] })),
   staff: () => BASE.staff.map(s => ({ ...s, active: true, onDuty: true })),
@@ -63,6 +96,10 @@ export const SEEDS = {
   catering: () => data.CATERING_REQUESTS.map((r, i) => ({ ...r, company: i === 1 ? 'bp' : 'sgx', status: 'Pending', by: ['Sana', 'Aparna', 'Priya'][i] })),
   settings: () => ({ name: 'Sigmanix Cafeteria · Tower A', gstin: '', fssai: '', hours: BASE.windows.map(w => ({ id: w.id, from: w.from, to: w.to })), toggles: { desk: true, express: true, preorder: true, guest: true, whatsapp: true, sms: false }, runEvery: 15, maxPer15: 40 }),
   admins: () => BASE.admins.map(u => ({ ...u })),
+  plans: () => JSON.parse(JSON.stringify(BASE.plans)),
+  passRules: () => ({ ...BASE.passRules }),
+  passes: seedPasses,
+  credit: () => [],
   board: seedBoard,
   sold: () => ({}),
   complaints: () => []
@@ -82,6 +119,7 @@ export function write(k, valueOrFn) {
   try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* blocked */ }
   apply();
   window.dispatchEvent(new CustomEvent(LIVE_EVENT, { detail: { key } }));
+  if (key === KEYS.board) releaseCancelled(next);
   return next;
 }
 // Starts the demo again in every app.
@@ -123,6 +161,9 @@ export function apply() {
   Object.assign(data.LIVE, { runEvery: settings.runEvery, maxPer15: settings.maxPer15, toggles: { ...settings.toggles } });
 
   data.ADMIN_USERS.splice(0, data.ADMIN_USERS.length, ...read('admins'));
+
+  data.MEAL_PLANS.splice(0, data.MEAL_PLANS.length, ...read('plans'));
+  Object.assign(data.PASS_RULES, read('passRules'));
 }
 apply();
 
@@ -150,6 +191,22 @@ export function useShared(k) {
   }, [k]);
   const update = useCallback(fn => setValue(write(k, fn)), [k]);
   return [value, update];
+}
+
+/* ---------- Meal passes and company credit ---------- */
+// A cancelled or voided order never uses up a pass meal or company credit: both go back, from whichever app cancelled it.
+function release(gone) {
+  const passes = read('passes') || [];
+  if (passes.some(p => (p.used || []).some(u => gone.has(u.order)))) {
+    write('passes', l => l.map(p => ((p.used || []).some(u => gone.has(u.order)) ? { ...p, used: p.used.filter(u => !gone.has(u.order)) } : p)));
+  }
+  if ((read('credit') || []).some(e => gone.has(e.order))) write('credit', l => l.filter(e => !gone.has(e.order)));
+}
+export const releaseOrder = orderNo => release(new Set([orderNo]));
+export const releasePass = releaseOrder; // older name, kept for callers
+function releaseCancelled(board) {
+  const gone = new Set((board?.tickets || []).filter(t => t.status === 'cancelled').map(t => t.no));
+  if (gone.size) release(gone);
 }
 
 /* ---------- The order board (kitchen, counter, runners, pickup TV, customers, admin) ---------- */
